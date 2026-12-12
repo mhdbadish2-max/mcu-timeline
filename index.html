@@ -1,0 +1,1847 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MCU Sacred Timeline & Branching Poster Explorer</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background: #06080f;
+      color: #e2e8f0;
+      margin: 0;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+    .cosmic-bg {
+      background-image:
+        radial-gradient(ellipse 80% 50% at 50% -10%, rgba(220, 38, 38, 0.16), transparent),
+        radial-gradient(ellipse 60% 40% at 85% 20%, rgba(56, 189, 248, 0.10), transparent),
+        radial-gradient(ellipse 60% 40% at 15% 60%, rgba(168, 85, 247, 0.10), transparent);
+    }
+    .poster-card {
+      transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.22s ease, border-color 0.22s ease;
+    }
+    .poster-card:hover {
+      transform: translateY(-4px) scale(1.015);
+      box-shadow: 0 18px 36px -12px rgba(0, 0, 0, 0.75), 0 0 22px -4px rgba(251, 191, 36, 0.22);
+    }
+    .timeline-spine {
+      background: linear-gradient(180deg, #fbbf24 0%, #38bdf8 45%, #a855f7 80%, #ef4444 100%);
+      box-shadow: 0 0 14px rgba(251, 191, 36, 0.45);
+    }
+    .branch-scroll::-webkit-scrollbar {
+      height: 6px;
+      width: 6px;
+    }
+    .branch-scroll::-webkit-scrollbar-track {
+      background: rgba(15, 23, 42, 0.6);
+      border-radius: 999px;
+    }
+    .branch-scroll::-webkit-scrollbar-thumb {
+      background: rgba(100, 116, 139, 0.5);
+      border-radius: 999px;
+    }
+    .branch-scroll::-webkit-scrollbar-thumb:hover {
+      background: rgba(251, 191, 36, 0.65);
+    }
+  </style>
+  <script src="mcu_timeline_data.js"></script>
+</head>
+<body class="cosmic-bg antialiased selection:bg-red-600/40 selection:text-white">
+  <!-- Header -->
+  <header id="main-header" class="relative z-30 border-b border-slate-800/80 bg-[#06080f]/90 backdrop-blur-xl">
+    <div class="mx-auto max-w-7xl px-4 py-3 sm:px-6">
+      <div class="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+        <div class="flex items-center gap-3">
+          <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-gradient-to-br from-red-600 to-red-800 font-black text-white shadow-lg shadow-red-900/40 tracking-tighter text-lg">
+            M
+          </div>
+          <div>
+            <div class="flex items-center gap-2 flex-wrap">
+              <h1 class="text-base sm:text-lg font-extrabold tracking-tight text-white">
+                MCU Sacred Timeline &amp; Branch Explorer
+              </h1>
+              <span class="rounded-full border border-amber-400/30 bg-amber-400/10 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-amber-300">
+                Phases 1–6
+              </span>
+            </div>
+            <p class="text-xs text-slate-400">
+              Complete Marvel Studios movies, Disney+ series &amp; specials with branching arcs and collector posters
+            </p>
+          </div>
+        </div>
+
+        <!-- Watched Progress -->
+        <div class="flex flex-wrap items-center gap-3">
+          <div class="flex-1 sm:flex-none min-w-[210px] rounded-xl border border-slate-800 bg-slate-900/75 px-3.5 py-2">
+            <div class="flex items-center justify-between text-xs mb-1.5">
+              <span class="font-semibold text-slate-300">Watched Progress</span>
+              <span id="progress-label" class="font-bold text-amber-300">0 / 68 (0%)</span>
+            </div>
+            <div class="h-1.5 w-full overflow-hidden rounded-full bg-slate-800">
+              <div id="progress-bar" class="h-full rounded-full bg-gradient-to-r from-red-500 via-amber-400 to-emerald-400 transition-all duration-300" style="width: 0%"></div>
+            </div>
+          </div>
+          <button id="btn-refresh-posters" type="button" class="rounded-lg border border-slate-700/80 bg-slate-900/80 px-3 py-2 text-xs font-medium text-sky-300 hover:border-sky-400/60 transition" title="Re-fetch any missing official posters">
+            Posters: <span id="poster-count">0/68</span> ↻
+          </button>
+          <button id="btn-add-title" type="button" class="rounded-lg border border-emerald-500/40 bg-emerald-950/40 px-3 py-2 text-xs font-semibold text-emerald-300 hover:border-emerald-400/70 hover:bg-emerald-900/50 transition">
+            + Add Title
+          </button>
+          <button id="btn-open-sync" type="button" class="inline-flex items-center gap-1.5 rounded-lg border border-amber-400/40 bg-amber-950/30 px-3 py-2 text-xs font-semibold text-amber-200 hover:border-amber-400/70 transition">
+            <span id="sync-status-dot" class="h-2 w-2 rounded-full bg-slate-400"></span>
+            <span id="sync-status-label">Sync &amp; Data</span>
+          </button>
+          <button id="btn-reset-watched" type="button" class="rounded-lg border border-slate-700/80 bg-slate-900/80 px-3 py-2 text-xs font-medium text-slate-300 hover:border-red-500/50 hover:text-red-300 transition">
+            Reset
+          </button>
+        </div>
+      </div>
+
+      <!-- Controls Bar -->
+      <div class="mt-3 flex flex-col gap-2.5 border-t border-slate-800/70 pt-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <!-- View & Order Toggles -->
+          <div class="flex flex-wrap items-center gap-2">
+            <div class="inline-flex rounded-lg border border-slate-800 bg-slate-900/90 p-0.5">
+              <button id="view-branch" type="button" class="rounded-md px-3 py-1.5 text-xs font-semibold transition bg-amber-400 text-slate-950 shadow">
+                Branch Tree
+              </button>
+              <button id="view-grid" type="button" class="rounded-md px-3 py-1.5 text-xs font-semibold transition text-slate-300 hover:text-white">
+                Poster Grid
+              </button>
+            </div>
+
+            <div class="inline-flex rounded-lg border border-slate-800 bg-slate-900/90 p-0.5">
+              <button id="order-release" type="button" class="rounded-md px-2.5 py-1.5 text-xs font-semibold transition bg-slate-700 text-white">
+                Release Order
+              </button>
+              <button id="order-chrono" type="button" class="rounded-md px-2.5 py-1.5 text-xs font-semibold transition text-slate-400 hover:text-white">
+                Chronological
+              </button>
+            </div>
+          </div>
+
+          <!-- Search -->
+          <div class="relative flex-1 min-w-[200px] max-w-xs">
+            <svg class="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <circle cx="11" cy="11" r="8"></circle>
+              <path d="m21 21-4.3-4.3"></path>
+            </svg>
+            <input id="search-input" type="text" placeholder="Search title, director, year..." class="w-full rounded-lg border border-slate-800 bg-slate-900/90 py-1.5 pl-8 pr-3 text-xs text-white placeholder-slate-500 focus:border-amber-400/60 focus:outline-none" />
+          </div>
+        </div>
+
+        <!-- Filters -->
+        <div class="flex flex-wrap items-center gap-2 text-xs">
+          <select id="filter-saga" class="rounded-lg border border-slate-800 bg-slate-900/90 px-2.5 py-1.5 text-xs font-medium text-slate-200 focus:border-amber-400/60 focus:outline-none">
+            <option value="all">All Sagas</option>
+            <option value="Infinity Saga">The Infinity Saga (P1–P3)</option>
+            <option value="Multiverse Saga">The Multiverse Saga (P4–P6)</option>
+          </select>
+
+          <select id="filter-phase" class="rounded-lg border border-slate-800 bg-slate-900/90 px-2.5 py-1.5 text-xs font-medium text-slate-200 focus:border-amber-400/60 focus:outline-none">
+            <option value="all">All Phases</option>
+            <option value="1">Phase 1 (2008–2012)</option>
+            <option value="2">Phase 2 (2013–2015)</option>
+            <option value="3">Phase 3 (2016–2019)</option>
+            <option value="4">Phase 4 (2021–2022)</option>
+            <option value="5">Phase 5 (2023–2025)</option>
+            <option value="6">Phase 6 (2025–2027)</option>
+          </select>
+
+          <select id="filter-type" class="rounded-lg border border-slate-800 bg-slate-900/90 px-2.5 py-1.5 text-xs font-medium text-slate-200 focus:border-amber-400/60 focus:outline-none">
+            <option value="all">Movies, Series &amp; Specials</option>
+            <option value="Movie">Movies Only</option>
+            <option value="Series">Series Only</option>
+            <option value="Special">Specials Only</option>
+          </select>
+
+          <select id="filter-branch" class="rounded-lg border border-slate-800 bg-slate-900/90 px-2.5 py-1.5 text-xs font-medium text-slate-200 focus:border-amber-400/60 focus:outline-none">
+            <option value="all">All Story Branches</option>
+            <option value="Avengers Core">Avengers Core</option>
+            <option value="Multiverse & TVA">Multiverse &amp; TVA</option>
+            <option value="Street & Thunderbolts">Street-Level &amp; Thunderbolts</option>
+            <option value="Cosmic & Guardians">Cosmic &amp; Guardians</option>
+            <option value="Mystic & Wanda">Mystic &amp; Scarlet Witch</option>
+            <option value="Wakanda">Wakanda &amp; Armor</option>
+            <option value="Spider-Man">Spider-Man</option>
+          </select>
+
+          <select id="filter-track" class="rounded-lg border border-amber-400/40 bg-amber-950/30 px-2.5 py-1.5 text-xs font-semibold text-amber-200 focus:border-amber-400 focus:outline-none max-w-[230px]">
+            <option value="all">🎯 Watch Track: Pick a Movie/Series...</option>
+          </select>
+
+          <span id="result-count" class="ml-auto text-xs font-medium text-slate-400"></span>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="mx-auto max-w-7xl px-4 py-6 sm:px-6">
+    <!-- Branch Legend -->
+    <div id="branch-legend" class="mb-6 flex flex-wrap items-center gap-3 rounded-xl border border-slate-800/80 bg-slate-900/50 px-4 py-2.5 text-[11px] text-slate-300">
+      <span class="font-bold uppercase tracking-wider text-slate-400">Branches:</span>
+      <span class="inline-flex items-center gap-1.5"><span class="h-2.5 w-2.5 rounded-full bg-amber-400 shadow shadow-amber-400/60"></span>Avengers Core</span>
+      <span class="inline-flex items-center gap-1.5"><span class="h-2.5 w-2.5 rounded-full bg-emerald-400 shadow shadow-emerald-400/60"></span>Multiverse &amp; TVA</span>
+      <span class="inline-flex items-center gap-1.5"><span class="h-2.5 w-2.5 rounded-full bg-red-500 shadow shadow-red-500/60"></span>Street &amp; Thunderbolts</span>
+      <span class="inline-flex items-center gap-1.5"><span class="h-2.5 w-2.5 rounded-full bg-sky-400 shadow shadow-sky-400/60"></span>Cosmic &amp; Guardians</span>
+      <span class="inline-flex items-center gap-1.5"><span class="h-2.5 w-2.5 rounded-full bg-purple-400 shadow shadow-purple-400/60"></span>Mystic &amp; Wanda</span>
+      <span class="inline-flex items-center gap-1.5"><span class="h-2.5 w-2.5 rounded-full bg-indigo-400 shadow shadow-indigo-400/60"></span>Wakanda &amp; Armor</span>
+      <span class="inline-flex items-center gap-1.5"><span class="h-2.5 w-2.5 rounded-full bg-rose-400 shadow shadow-rose-400/60"></span>Spider-Man</span>
+    </div>
+
+    <div id="app-container"></div>
+  </main>
+
+
+  <button id="btn-scroll-top" type="button" class="fixed bottom-4 right-4 z-40 hidden items-center gap-1.5 rounded-full border border-amber-400/50 bg-slate-900/95 px-3.5 py-2 text-xs font-bold text-amber-300 shadow-lg backdrop-blur-md hover:bg-slate-800 transition">
+    ↑ Menu
+  </button>
+
+  <!-- Detail Modal -->
+  <div id="detail-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/80 p-4 backdrop-blur-sm">
+    <div class="relative w-full max-w-2xl overflow-hidden rounded-2xl border border-slate-700/80 bg-[#0b101d] shadow-2xl">
+      <button id="modal-close" type="button" class="absolute right-3 top-3 z-10 flex h-8 w-8 items-center justify-center rounded-full bg-slate-900/90 text-slate-300 hover:bg-slate-800 hover:text-white transition">
+        ✕
+      </button>
+      <div id="modal-body" class="max-h-[88vh] overflow-y-auto p-5 sm:p-6"></div>
+    </div>
+  </div>
+
+  <!-- Reset Confirmation Modal -->
+  <div id="reset-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/75 p-4 backdrop-blur-sm">
+    <div class="w-full max-w-sm rounded-2xl border border-slate-700 bg-[#0b101d] p-5 shadow-2xl">
+      <h3 class="text-base font-bold text-white">Reset Watched Progress?</h3>
+      <p class="mt-1.5 text-xs text-slate-400">This will clear all watched checkmarks across every movie and series.</p>
+      <div class="mt-4 flex justify-end gap-2">
+        <button id="reset-cancel" type="button" class="rounded-lg border border-slate-700 px-3 py-1.5 text-xs font-medium text-slate-300 hover:bg-slate-800">Cancel</button>
+        <button id="reset-confirm" type="button" class="rounded-lg bg-red-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-red-500">Clear All</button>
+      </div>
+    </div>
+  </div>
+
+
+  <!-- Sync & Permanent Data Modal -->
+  <div id="sync-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/80 p-4 backdrop-blur-sm">
+    <div class="relative w-full max-w-xl overflow-hidden rounded-2xl border border-slate-700/80 bg-[#0b101d] shadow-2xl">
+      <button id="sync-modal-close" type="button" class="absolute right-3 top-3 z-10 flex h-8 w-8 items-center justify-center rounded-full bg-slate-900/90 text-slate-300 hover:bg-slate-800 hover:text-white transition">✕</button>
+      <div class="max-h-[88vh] overflow-y-auto p-5 sm:p-6 space-y-5">
+        <div>
+          <h3 class="text-lg font-extrabold text-white">Permanent Data File &amp; Auto-Sync</h3>
+          <p class="mt-1 text-xs text-slate-400">Keep your Android app and Standalone Desktop app synced automatically from one permanent <code class="text-amber-300">mcu_timeline_data.json</code> source.</p>
+        </div>
+
+        <!-- Cloud Auto-Sync Section -->
+        <div class="rounded-xl border border-slate-800 bg-slate-900/60 p-4 space-y-3">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold uppercase tracking-wider text-amber-300">Cloud Auto-Sync (Android ↔ Desktop)</span>
+            <span id="sync-modal-badge" class="rounded-full bg-slate-800 px-2.5 py-0.5 text-[10px] font-semibold text-slate-300">Local Only</span>
+          </div>
+
+          <div class="grid gap-2.5">
+            <label class="block text-xs text-slate-300 font-medium">
+              Sync Method
+              <select id="sync-mode" class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-xs text-white focus:border-amber-400 focus:outline-none">
+                <option value="none">Local Only (Manual Export / Import)</option>
+                <option value="gist">GitHub Gist (Two-Way Auto-Sync — Free)</option>
+                <option value="jsonbin">JSONBin.io (Two-Way Auto-Sync — Free)</option>
+                <option value="url">Remote JSON URL (One-Way Master File)</option>
+              </select>
+            </label>
+
+            <div id="sync-fields-gist" class="hidden space-y-2">
+              <input id="sync-gist-id" type="text" placeholder="GitHub Gist ID (e.g. a1b2c3d4e5f6...)" class="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-xs text-white placeholder-slate-500 focus:border-amber-400 focus:outline-none" />
+              <input id="sync-gist-token" type="password" placeholder="GitHub Personal Access Token (gist scope)" class="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-xs text-white placeholder-slate-500 focus:border-amber-400 focus:outline-none" />
+              <p class="text-[11px] text-slate-400">Create a Gist with <code class="text-slate-300">mcu_timeline_data.json</code>, paste the same Gist ID &amp; Token on both Android and Desktop. Every change auto-syncs both ways.</p>
+            </div>
+
+            <div id="sync-fields-jsonbin" class="hidden space-y-2">
+              <input id="sync-jsonbin-id" type="text" placeholder="JSONBin Bin ID" class="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-xs text-white placeholder-slate-500 focus:border-amber-400 focus:outline-none" />
+              <input id="sync-jsonbin-key" type="password" placeholder="JSONBin X-Master-Key or X-Access-Key" class="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-xs text-white placeholder-slate-500 focus:border-amber-400 focus:outline-none" />
+              <p class="text-[11px] text-slate-400">Paste the same Bin ID &amp; Key on both Android and Desktop for instant two-way sync.</p>
+            </div>
+
+            <div id="sync-fields-url" class="hidden space-y-2">
+              <input id="sync-remote-url" type="url" placeholder="https://raw.githubusercontent.com/.../mcu_timeline_data.json" class="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-xs text-white placeholder-slate-500 focus:border-amber-400 focus:outline-none" />
+              <p class="text-[11px] text-slate-400">Both apps automatically pull from this URL on launch. Edit the hosted file once to update everywhere.</p>
+            </div>
+
+            <div id="sync-options-row" class="hidden flex-wrap items-center gap-4 pt-1 text-xs text-slate-300">
+              <label class="inline-flex items-center gap-1.5 cursor-pointer">
+                <input id="sync-auto-push" type="checkbox" class="rounded border-slate-600 bg-slate-900 text-amber-400" checked />
+                Auto-push on every change
+              </label>
+              <label class="inline-flex items-center gap-1.5 cursor-pointer">
+                <input id="sync-include-watched" type="checkbox" class="rounded border-slate-600 bg-slate-900 text-amber-400" checked />
+                Sync Watched &amp; Posters
+              </label>
+            </div>
+          </div>
+
+          <div class="flex flex-wrap gap-2 pt-1">
+            <button id="btn-sync-save" type="button" class="rounded-lg bg-amber-400 px-3 py-1.5 text-xs font-bold text-slate-950 hover:bg-amber-300 transition">Save &amp; Sync Now</button>
+            <button id="btn-sync-push" type="button" class="rounded-lg border border-sky-500/40 bg-sky-950/40 px-3 py-1.5 text-xs font-semibold text-sky-300 hover:bg-sky-900/50 transition">Push Local → Cloud</button>
+            <button id="btn-sync-pull" type="button" class="rounded-lg border border-emerald-500/40 bg-emerald-950/40 px-3 py-1.5 text-xs font-semibold text-emerald-300 hover:bg-emerald-900/50 transition">Pull Cloud → Local</button>
+          </div>
+          <div id="sync-feedback" class="text-[11px] text-slate-400"></div>
+        </div>
+
+        <!-- Permanent File Export / Import Section -->
+        <div class="rounded-xl border border-slate-800 bg-slate-900/60 p-4 space-y-3">
+          <div class="text-xs font-bold uppercase tracking-wider text-sky-300">Permanent Data File (mcu_timeline_data.json)</div>
+          <p class="text-[11px] text-slate-400">Export your entire timeline (titles, order, branches, custom posters, and watched progress) as a permanent data file, or import an updated file.</p>
+          <div class="flex flex-wrap gap-2">
+            <button id="btn-export-json" type="button" class="rounded-lg bg-sky-500 px-3 py-1.5 text-xs font-bold text-slate-950 hover:bg-sky-400 transition">⬇ Export mcu_timeline_data.json</button>
+            <button id="btn-export-js" type="button" class="rounded-lg border border-slate-700 bg-slate-800 px-3 py-1.5 text-xs font-semibold text-slate-200 hover:border-sky-400/60 transition">⬇ Export mcu_timeline_data.js</button>
+            <label class="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-emerald-500/40 bg-emerald-950/40 px-3 py-1.5 text-xs font-semibold text-emerald-300 hover:bg-emerald-900/50 transition">
+              ⬆ Import JSON
+              <input id="input-import-json" type="file" accept=".json,application/json" class="hidden" />
+            </label>
+            <button id="btn-reset-catalog" type="button" class="ml-auto rounded-lg border border-red-500/30 bg-red-950/30 px-3 py-1.5 text-xs font-medium text-red-300 hover:bg-red-900/40 transition">Restore Default 68</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Add / Edit Title Modal -->
+  <div id="editor-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/80 p-4 backdrop-blur-sm">
+    <div class="relative w-full max-w-xl overflow-hidden rounded-2xl border border-slate-700/80 bg-[#0b101d] shadow-2xl">
+      <button id="editor-modal-close" type="button" class="absolute right-3 top-3 z-10 flex h-8 w-8 items-center justify-center rounded-full bg-slate-900/90 text-slate-300 hover:bg-slate-800 hover:text-white transition">✕</button>
+      <form id="editor-form" class="max-h-[88vh] overflow-y-auto p-5 sm:p-6 space-y-3">
+        <h3 id="editor-heading" class="text-lg font-extrabold text-white">Add MCU Title</h3>
+        <input id="ed-original-id" type="hidden" />
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+          <label class="block text-slate-300">Title *
+            <input id="ed-title" required type="text" class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-1.5 text-white focus:border-amber-400 focus:outline-none" />
+          </label>
+          <label class="block text-slate-300">ID (unique slug) *
+            <input id="ed-id" required type="text" placeholder="e.g. secretwars2" class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-1.5 text-white focus:border-amber-400 focus:outline-none" />
+          </label>
+          <label class="block text-slate-300">Year *
+            <input id="ed-year" required type="number" min="2000" max="2040" class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-1.5 text-white focus:border-amber-400 focus:outline-none" />
+          </label>
+          <label class="block text-slate-300">Release Date
+            <input id="ed-date" type="text" placeholder="e.g. May 7, 2027" class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-1.5 text-white focus:border-amber-400 focus:outline-none" />
+          </label>
+          <label class="block text-slate-300">Phase
+            <select id="ed-phase" class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-1.5 text-white focus:border-amber-400 focus:outline-none">
+              <option value="1">Phase 1</option><option value="2">Phase 2</option><option value="3">Phase 3</option>
+              <option value="4">Phase 4</option><option value="5">Phase 5</option><option value="6">Phase 6</option>
+            </select>
+          </label>
+          <label class="block text-slate-300">Saga
+            <select id="ed-saga" class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-1.5 text-white focus:border-amber-400 focus:outline-none">
+              <option value="Infinity Saga">Infinity Saga</option>
+              <option value="Multiverse Saga">Multiverse Saga</option>
+            </select>
+          </label>
+          <label class="block text-slate-300">Type
+            <select id="ed-type" class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-1.5 text-white focus:border-amber-400 focus:outline-none">
+              <option value="Movie">Movie</option>
+              <option value="Series">Series</option>
+              <option value="Special">Special</option>
+            </select>
+          </label>
+          <label class="block text-slate-300">Story Branch
+            <select id="ed-branch" class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-1.5 text-white focus:border-amber-400 focus:outline-none">
+              <option value="Avengers Core">Avengers Core</option>
+              <option value="Multiverse & TVA">Multiverse &amp; TVA</option>
+              <option value="Street & Thunderbolts">Street &amp; Thunderbolts</option>
+              <option value="Cosmic & Guardians">Cosmic &amp; Guardians</option>
+              <option value="Mystic & Wanda">Mystic &amp; Wanda</option>
+              <option value="Wakanda">Wakanda</option>
+              <option value="Spider-Man">Spider-Man</option>
+            </select>
+          </label>
+          <label class="block text-slate-300">Chronological # *
+            <input id="ed-chrono" required type="number" step="0.1" class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-1.5 text-white focus:border-amber-400 focus:outline-none" />
+          </label>
+          <label class="block text-slate-300">Director / Creator
+            <input id="ed-creator" type="text" class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-1.5 text-white focus:border-amber-400 focus:outline-none" />
+          </label>
+          <label class="block text-slate-300 sm:col-span-2">Wikipedia Slug (optional, for auto-poster)
+            <input id="ed-wikislug" type="text" placeholder="e.g. Avengers:_Doomsday" class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-1.5 text-white focus:border-amber-400 focus:outline-none" />
+          </label>
+          <label class="block text-slate-300">Follows From IDs (comma-separated)
+            <input id="ed-from" type="text" placeholder="e.g. endgame, loki2" class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-1.5 text-white focus:border-amber-400 focus:outline-none" />
+          </label>
+          <label class="block text-slate-300">Branches Into IDs (comma-separated)
+            <input id="ed-to" type="text" placeholder="e.g. secretwars" class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-1.5 text-white focus:border-amber-400 focus:outline-none" />
+          </label>
+          <label class="block text-slate-300 sm:col-span-2">Description
+            <textarea id="ed-desc" rows="2" class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-1.5 text-white focus:border-amber-400 focus:outline-none"></textarea>
+          </label>
+        </div>
+        <div class="flex items-center justify-between pt-2 border-t border-slate-800">
+          <button id="ed-delete-btn" type="button" class="hidden rounded-lg border border-red-500/40 bg-red-950/40 px-3 py-1.5 text-xs font-semibold text-red-300 hover:bg-red-900/50 transition">Delete Title</button>
+          <div class="ml-auto flex gap-2">
+            <button id="ed-cancel-btn" type="button" class="rounded-lg border border-slate-700 px-3 py-1.5 text-xs font-medium text-slate-300 hover:bg-slate-800">Cancel</button>
+            <button type="submit" class="rounded-lg bg-emerald-500 px-4 py-1.5 text-xs font-bold text-slate-950 hover:bg-emerald-400 transition">Save Title</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    const BRANCH_COLORS = {
+      'Avengers Core': { dot: '#fbbf24', border: 'border-amber-400/40', badge: 'bg-amber-400/15 text-amber-300 border-amber-400/30', line: '#fbbf24' },
+      'Multiverse & TVA': { dot: '#34d399', border: 'border-emerald-400/40', badge: 'bg-emerald-400/15 text-emerald-300 border-emerald-400/30', line: '#34d399' },
+      'Street & Thunderbolts': { dot: '#ef4444', border: 'border-red-500/40', badge: 'bg-red-500/15 text-red-300 border-red-500/30', line: '#ef4444' },
+      'Cosmic & Guardians': { dot: '#38bdf8', border: 'border-sky-400/40', badge: 'bg-sky-400/15 text-sky-300 border-sky-400/30', line: '#38bdf8' },
+      'Mystic & Wanda': { dot: '#c084fc', border: 'border-purple-400/40', badge: 'bg-purple-400/15 text-purple-300 border-purple-400/30', line: '#c084fc' },
+      'Wakanda': { dot: '#818cf8', border: 'border-indigo-400/40', badge: 'bg-indigo-400/15 text-indigo-300 border-indigo-400/30', line: '#818cf8' },
+      'Spider-Man': { dot: '#fb7185', border: 'border-rose-400/40', badge: 'bg-rose-400/15 text-rose-300 border-rose-400/30', line: '#fb7185' }
+    };
+
+    
+    const DEFAULT_MCU_DATA = (window.MCU_TIMELINE_DATA && Array.isArray(window.MCU_TIMELINE_DATA.items))
+      ? window.MCU_TIMELINE_DATA
+      : { schemaVersion: 1, updatedAt: '', items: [], wikiSlugs: {} };
+
+    let MCU_ITEMS = JSON.parse(JSON.stringify(DEFAULT_MCU_DATA.items));
+    let WIKI_SLUGS = JSON.parse(JSON.stringify(DEFAULT_MCU_DATA.wikiSlugs || {}));
+    let catalogUpdatedAt = DEFAULT_MCU_DATA.updatedAt || '';
+
+    try {
+      const savedCatalog = localStorage.getItem('mcu_timeline_catalog_v1');
+      if (savedCatalog) {
+        const parsed = JSON.parse(savedCatalog);
+        if (Array.isArray(parsed.items) && parsed.items.length > 0) {
+          MCU_ITEMS = parsed.items;
+          WIKI_SLUGS = parsed.wikiSlugs || WIKI_SLUGS;
+          catalogUpdatedAt = parsed.updatedAt || catalogUpdatedAt;
+        }
+      }
+    } catch (e) {}
+
+    function saveCatalogLocal() {
+      catalogUpdatedAt = new Date().toISOString();
+      try {
+        localStorage.setItem('mcu_timeline_catalog_v1', JSON.stringify({
+          schemaVersion: 1,
+          updatedAt: catalogUpdatedAt,
+          items: MCU_ITEMS,
+          wikiSlugs: WIKI_SLUGS
+        }));
+      } catch (e) {}
+    }
+const customPosters = {};
+    try {
+      const savedCustom = localStorage.getItem('mcu_custom_posters_v1');
+      if (savedCustom) Object.assign(customPosters, JSON.parse(savedCustom));
+    } catch (e) {}
+
+    function saveCustomPosters() {
+      try {
+        localStorage.setItem('mcu_custom_posters_v1', JSON.stringify(customPosters));
+      } catch (e) {}
+    }
+
+    function getPosterUrl(id) {
+      return customPosters[id] || posterCache[id] || '';
+    }
+
+    const posterCache = {};
+    try {
+      const cachedPosters = localStorage.getItem('mcu_poster_cache_v3');
+      if (cachedPosters) Object.assign(posterCache, JSON.parse(cachedPosters));
+    } catch (e) {}
+
+    function savePosterCache() {
+      try {
+        localStorage.setItem('mcu_poster_cache_v3', JSON.stringify(posterCache));
+      } catch (e) {}
+    }
+
+    function applyPosterToDOM(id, url, isCustom = false) {
+      if (!url) return;
+      if (!isCustom && customPosters[id]) return;
+      document.querySelectorAll(`[data-poster-img="${id}"]`).forEach(img => {
+        if (img.getAttribute('src') !== url) {
+          img.src = url;
+          img.classList.remove('opacity-0');
+          img.classList.add('opacity-100');
+        }
+      });
+    }
+
+    async function fetchFromWikipediaSummary(slug) {
+      try {
+        const res = await fetch(`https://en.wikipedia.org/api/rest_v1/page/summary/${slug}`);
+        if (!res.ok) return null;
+        const data = await res.json();
+        const url = (data.thumbnail && data.thumbnail.source) || (data.originalimage && data.originalimage.source) || null;
+        return url ? url.replace(/\/\d+px-/, '/400px-') : null;
+      } catch (e) { return null; }
+    }
+
+    async function fetchFromITunes(title) {
+      try {
+        const clean = title.replace(/\*/g, '');
+        const res = await fetch(`https://itunes.apple.com/search?term=${encodeURIComponent(clean)}&media=movie&entity=movie&limit=5`);
+        if (!res.ok) return null;
+        const data = await res.json();
+        if (data.results && data.results.length > 0) {
+          const exact = data.results.find(r => r.trackName && r.trackName.toLowerCase().includes(clean.toLowerCase().slice(0, 10))) || data.results[0];
+          if (exact && exact.artworkUrl100) {
+            return exact.artworkUrl100.replace('100x100bb', '600x900bb');
+          }
+        }
+      } catch (e) {}
+      return null;
+    }
+
+    async function fetchFromTVMaze(title) {
+      try {
+        const clean = title.replace(/\s*\([^)]*\)/g, '').trim();
+        const res = await fetch(`https://api.tvmaze.com/singlesearch/shows?q=${encodeURIComponent(clean)}`);
+        if (!res.ok) return null;
+        const data = await res.json();
+        if (data && data.image) {
+          return data.image.original || data.image.medium || null;
+        }
+      } catch (e) {}
+      return null;
+    }
+
+    async function fetchFromWikiSearch(title) {
+      try {
+        const clean = title.replace(/\s*\([^)]*\)/g, '').trim();
+        const res = await fetch(`https://en.wikipedia.org/w/api.php?action=query&generator=search&gsrsearch=${encodeURIComponent(clean + ' Marvel')}&gsrlimit=1&prop=pageimages&pithumbsize=400&format=json&origin=*`);
+        if (!res.ok) return null;
+        const data = await res.json();
+        const pages = data && data.query && data.query.pages;
+        if (pages) {
+          const first = Object.values(pages)[0];
+          if (first && first.thumbnail && first.thumbnail.source) {
+            return first.thumbnail.source;
+          }
+        }
+      } catch (e) {}
+      return null;
+    }
+
+    async function fetchOriginalPoster(item) {
+      if (posterCache[item.id]) return posterCache[item.id];
+      const slugEntry = WIKI_SLUGS[item.id];
+      const slugs = Array.isArray(slugEntry) ? slugEntry : (slugEntry ? [slugEntry] : []);
+      let url = null;
+      for (const sl of slugs) {
+        url = await fetchFromWikipediaSummary(sl);
+        if (url) break;
+      }
+      if (!url && item.type === 'Movie') {
+        url = await fetchFromITunes(item.title);
+      }
+      if (!url && item.type === 'Series') {
+        url = await fetchFromTVMaze(item.title);
+      }
+      if (!url) {
+        url = await fetchFromWikiSearch(item.title);
+      }
+      if (url) {
+        posterCache[item.id] = url;
+        return url;
+      }
+      return null;
+    }
+
+    function updatePosterCount() {
+      const el = document.getElementById('poster-count');
+      if (el) el.textContent = `${Object.keys(posterCache).length}/${MCU_ITEMS.length}`;
+    }
+
+    async function batchFetchWikiPosters(items) {
+      const slugToIds = {};
+      const titles = [];
+      for (const item of items) {
+        if (posterCache[item.id]) continue;
+        const entry = WIKI_SLUGS[item.id];
+        const firstSlug = Array.isArray(entry) ? entry[0] : entry;
+        if (!firstSlug) continue;
+        const decoded = decodeURIComponent(firstSlug).replace(/_/g, ' ');
+        if (!slugToIds[decoded]) slugToIds[decoded] = [];
+        slugToIds[decoded].push(item.id);
+        titles.push(decoded);
+      }
+      for (let i = 0; i < titles.length; i += 20) {
+        const chunk = titles.slice(i, i + 20);
+        try {
+          const url = 'https://en.wikipedia.org/w/api.php?action=query&titles=' +
+            encodeURIComponent(chunk.join('|')) +
+            '&redirects=1&prop=pageimages&pithumbsize=500&format=json&origin=*';
+          const res = await fetch(url);
+          if (!res.ok) continue;
+          const data = await res.json();
+          const q = data && data.query;
+          if (!q || !q.pages) continue;
+          const normMap = {};
+          (q.normalized || []).forEach(n => { normMap[n.to] = n.from; });
+          const redirMap = {};
+          (q.redirects || []).forEach(r => { redirMap[r.to] = normMap[r.from] || r.from; });
+          Object.values(q.pages).forEach(p => {
+            if (p.thumbnail && p.thumbnail.source) {
+              const origTitle = redirMap[p.title] || normMap[p.title] || p.title;
+              const ids = slugToIds[origTitle] || [];
+              ids.forEach(id => {
+                posterCache[id] = p.thumbnail.source;
+                applyPosterToDOM(id, p.thumbnail.source);
+              });
+            }
+          });
+          savePosterCache();
+          updatePosterCount();
+        } catch (e) {}
+      }
+    }
+
+    let postersLoadingStarted = false;
+    async function loadAllOriginalPosters(forceMissing = false) {
+      if (postersLoadingStarted && !forceMissing) return;
+      postersLoadingStarted = true;
+      updatePosterCount();
+      await batchFetchWikiPosters(MCU_ITEMS);
+      const missing = MCU_ITEMS.filter(item => !posterCache[item.id]);
+      const batchSize = 4;
+      for (let i = 0; i < missing.length; i += batchSize) {
+        const batch = missing.slice(i, i + batchSize);
+        await Promise.all(batch.map(async (item) => {
+          const url = await fetchOriginalPoster(item);
+          if (url) applyPosterToDOM(item.id, url);
+        }));
+        savePosterCache();
+        updatePosterCount();
+      }
+    }
+
+    // State
+    let state = {
+      view: 'branch', // 'branch' | 'grid'
+      order: 'release', // 'release' | 'chrono'
+      saga: 'all',
+      phase: 'all',
+      type: 'all',
+      branch: 'all',
+      trackId: 'all',
+      search: '',
+      watched: new Set()
+    };
+
+    try {
+      const saved = localStorage.getItem('mcu_branch_watched_v1');
+      if (saved) {
+        JSON.parse(saved).forEach(id => state.watched.add(id));
+      }
+    } catch (e) {}
+
+    function saveWatched() {
+      try {
+        localStorage.setItem('mcu_branch_watched_v1', JSON.stringify([...state.watched]));
+      } catch (e) {}
+    }
+
+    // Generate unique 2:3 SVG collector poster per item
+    function buildPosterSVG(item) {
+      const [c1, c2, c3] = item.palette;
+      const safeTitle = item.title.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+      const words = safeTitle.split(' ');
+      let lines = [];
+      let cur = '';
+      for (const w of words) {
+        if ((cur + ' ' + w).trim().length > 16 && cur) {
+          lines.push(cur);
+          cur = w;
+        } else {
+          cur = (cur + ' ' + w).trim();
+        }
+      }
+      if (cur) lines.push(cur);
+      if (lines.length > 3) {
+        lines = [lines[0], lines[1], lines.slice(2).join(' ')];
+      }
+
+      const motifPaths = {
+        arc: `<circle cx="100" cy="118" r="44" fill="none" stroke="${c3}" stroke-width="5" opacity="0.9"/>
+              <circle cx="100" cy="118" r="30" fill="${c3}" opacity="0.18"/>
+              <polygon points="100,88 126,134 74,134" fill="none" stroke="#ffffff" stroke-width="3.5" opacity="0.95"/>
+              <circle cx="100" cy="118" r="9" fill="#ffffff"/>`,
+        shield: `<circle cx="100" cy="118" r="46" fill="${c2}" opacity="0.9"/>
+                 <circle cx="100" cy="118" r="35" fill="#f8fafc" opacity="0.92"/>
+                 <circle cx="100" cy="118" r="24" fill="${c2}"/>
+                 <circle cx="100" cy="118" r="14" fill="${c3 === '#ef4444' ? '#1d4ed8' : c3}"/>
+                 <polygon points="100,106 103.5,114.5 112.5,115 105.5,120.8 107.8,129.5 100,124.5 92.2,129.5 94.5,120.8 87.5,115 96.5,114.5" fill="#ffffff"/>`,
+        mjolnir: `<rect x="70" y="92" width="60" height="34" rx="5" fill="${c3}" opacity="0.92"/>
+                  <rect x="75" y="96" width="50" height="26" rx="3" fill="${c1}" opacity="0.5"/>
+                  <rect x="94" y="126" width="12" height="42" rx="3" fill="#cbd5e1"/>
+                  <path d="M62 84 L82 104 M138 84 L118 104" stroke="#ffffff" stroke-width="2.5" stroke-linecap="round"/>`,
+        avengers: `<circle cx="100" cy="118" r="44" fill="none" stroke="${c3}" stroke-width="4" opacity="0.9"/>
+                   <path d="M74 152 L100 76 L124 152 M83 130 L118 130" fill="none" stroke="#ffffff" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+                   <polygon points="122,124 134,130 122,136" fill="${c3}"/>`,
+        gamma: `<circle cx="100" cy="118" r="44" fill="${c2}" opacity="0.2"/>
+                <path d="M100 118 L78 82 A42 42 0 0 1 122 82 Z M100 118 L138 130 A42 42 0 0 1 116 156 Z M100 118 L84 156 A42 42 0 0 1 62 130 Z" fill="${c3}" opacity="0.88"/>
+                <circle cx="100" cy="118" r="9" fill="${c1}"/>`,
+        cassette: `<rect x="58" y="94" width="84" height="52" rx="6" fill="${c2}" opacity="0.9" stroke="${c3}" stroke-width="2.5"/>
+                   <rect x="68" y="104" width="64" height="22" rx="3" fill="#0f172a"/>
+                   <circle cx="82" cy="115" r="6" fill="${c3}"/>
+                   <circle cx="118" cy="115" r="6" fill="${c3}"/>
+                   <polygon points="74,146 126,146 120,136 80,136" fill="#0f172a"/>`,
+        spider: `<circle cx="100" cy="118" r="44" fill="none" stroke="rgba(255,255,255,0.28)" stroke-width="1.5"/>
+                 <circle cx="100" cy="118" r="28" fill="none" stroke="rgba(255,255,255,0.28)" stroke-width="1.5"/>
+                 <path d="M100 72 L100 164 M54 118 L146 118 M68 86 L132 150 M132 86 L68 150" stroke="rgba(255,255,255,0.28)" stroke-width="1.5"/>
+                 <ellipse cx="100" cy="118" rx="14" ry="20" fill="${c3}"/>
+                 <path d="M86 108 Q64 96 66 78 M114 108 Q136 96 134 78 M86 128 Q64 140 68 158 M114 128 Q136 140 132 158" fill="none" stroke="#ffffff" stroke-width="3" stroke-linecap="round"/>`,
+        eye: `<circle cx="100" cy="118" r="42" fill="none" stroke="${c3}" stroke-width="3" stroke-dasharray="6 4"/>
+              <rect x="70" y="88" width="60" height="60" fill="none" stroke="${c3}" stroke-width="2" transform="rotate(45 100 118)"/>
+              <path d="M62 118 Q100 88 138 118 Q100 148 62 118 Z" fill="${c2}" opacity="0.85" stroke="#ffffff" stroke-width="2"/>
+              <circle cx="100" cy="118" r="10" fill="${c3}"/>`,
+        panther: `<path d="M68 82 L84 96 L116 96 L132 82 L136 122 L100 156 L64 122 Z" fill="${c1}" stroke="${c3}" stroke-width="3"/>
+                  <polygon points="78,112 93,118 82,123" fill="#ffffff"/>
+                  <polygon points="122,112 107,118 118,123" fill="#ffffff"/>
+                  <path d="M74 146 Q100 164 126 146" fill="none" stroke="${c3}" stroke-width="4" stroke-dasharray="5 5"/>`,
+        ant: `<circle cx="100" cy="118" r="38" fill="${c2}" opacity="0.85" stroke="${c3}" stroke-width="3"/>
+              <rect x="76" y="106" width="20" height="12" rx="4" fill="#e2e8f0"/>
+              <rect x="104" y="106" width="20" height="12" rx="4" fill="#e2e8f0"/>
+              <path d="M88 80 L76 64 M112 80 L124 64" stroke="${c3}" stroke-width="4" stroke-linecap="round"/>`,
+        gauntlet: `<circle cx="100" cy="118" r="44" fill="none" stroke="${c3}" stroke-width="2.5" opacity="0.5"/>
+                   <circle cx="100" cy="82" r="7" fill="#a855f7"/>
+                   <circle cx="131" cy="100" r="7" fill="#3b82f6"/>
+                   <circle cx="131" cy="136" r="7" fill="#ef4444"/>
+                   <circle cx="100" cy="154" r="7" fill="#f97316"/>
+                   <circle cx="69" cy="136" r="7" fill="#22c55e"/>
+                   <circle cx="69" cy="100" r="7" fill="#facc15"/>
+                   <circle cx="100" cy="118" r="14" fill="${c3}" opacity="0.9"/>`,
+        star: `<polygon points="100,72 110,104 144,104 116,124 126,156 100,136 74,156 84,124 56,104 90,104" fill="${c3}" stroke="#ffffff" stroke-width="2"/>`,
+        hex: `<polygon points="100,74 138,96 138,140 100,162 62,140 62,96" fill="none" stroke="${c3}" stroke-width="4"/>
+              <path d="M74 102 L86 84 L100 96 L114 84 L126 102 L120 120 L80 120 Z" fill="${c2}" stroke="#ffffff" stroke-width="2"/>`,
+        tva: `<path d="M60 118 Q100 90 140 118" fill="none" stroke="${c3}" stroke-width="4"/>
+              <path d="M60 118 Q100 146 140 118" fill="none" stroke="#34d399" stroke-width="3"/>
+              <path d="M100 118 Q118 82 142 84 M100 118 Q118 152 142 150" fill="none" stroke="#38bdf8" stroke-width="2.5"/>
+              <circle cx="100" cy="118" r="8" fill="#ffffff"/>`,
+        watcher: `<circle cx="100" cy="118" r="44" fill="none" stroke="${c3}" stroke-width="3"/>
+                  <ellipse cx="100" cy="118" rx="34" ry="18" fill="${c2}" opacity="0.8"/>
+                  <circle cx="100" cy="118" r="11" fill="#ffffff"/>
+                  <circle cx="100" cy="118" r="5" fill="${c1}"/>`,
+        widow: `<polygon points="80,82 120,82 100,118" fill="${c2}"/>
+                <polygon points="80,154 120,154 100,118" fill="${c2}"/>
+                <circle cx="100" cy="118" r="44" fill="none" stroke="${c3}" stroke-width="2" opacity="0.5"/>`,
+        rings: `<circle cx="100" cy="118" r="42" fill="none" stroke="${c3}" stroke-width="5"/>
+                <circle cx="80" cy="106" r="14" fill="none" stroke="#ffffff" stroke-width="3"/>
+                <circle cx="120" cy="106" r="14" fill="none" stroke="#ffffff" stroke-width="3"/>
+                <circle cx="100" cy="134" r="14" fill="none" stroke="${c3}" stroke-width="3"/>`,
+        celestial: `<circle cx="100" cy="118" r="42" fill="none" stroke="${c3}" stroke-width="2.5"/>
+                    <circle cx="100" cy="104" r="6" fill="#ffffff"/>
+                    <circle cx="84" cy="118" r="6" fill="#ffffff"/>
+                    <circle cx="116" cy="118" r="6" fill="#ffffff"/>
+                    <circle cx="84" cy="134" r="6" fill="#ffffff"/>
+                    <circle cx="116" cy="134" r="6" fill="#ffffff"/>`,
+        target: `<circle cx="100" cy="118" r="42" fill="none" stroke="${c3}" stroke-width="3"/>
+                 <circle cx="100" cy="118" r="26" fill="none" stroke="${c2}" stroke-width="4"/>
+                 <circle cx="100" cy="118" r="10" fill="${c3}"/>
+                 <path d="M100 68 L100 168 M50 118 L150 118" stroke="rgba(255,255,255,0.45)" stroke-width="2"/>`,
+        crescent: `<path d="M116 80 A38 38 0 1 0 116 156 A28 28 0 1 1 116 80 Z" fill="${c3}"/>`,
+        lightning: `<polygon points="108,74 74,122 98,122 90,162 128,110 104,110" fill="${c3}" stroke="#ffffff" stroke-width="2"/>`,
+        leaf: `<path d="M100 76 C126 92 128 134 100 156 C72 134 74 92 100 76 Z" fill="${c2}" stroke="${c3}" stroke-width="3"/>
+               <path d="M100 84 L100 154" stroke="#ffffff" stroke-width="2"/>`,
+        claws: `<path d="M66 86 L92 150 M86 78 L112 142 M106 86 L132 150" stroke="${c3}" stroke-width="7" stroke-linecap="round"/>
+                <circle cx="100" cy="118" r="42" fill="none" stroke="${c2}" stroke-width="3" opacity="0.6"/>`,
+        horns: `<path d="M74 84 Q70 118 82 148 L118 148 Q130 118 126 84 L114 98 L86 98 Z" fill="${c2}" stroke="${c3}" stroke-width="2.5"/>
+                <polygon points="84,114 96,118 86,122" fill="#ffffff"/>
+                <polygon points="116,114 104,118 114,122" fill="#ffffff"/>`,
+        four: `<circle cx="100" cy="118" r="44" fill="${c2}" opacity="0.25" stroke="${c3}" stroke-width="4"/>
+               <text x="100" y="136" text-anchor="middle" font-size="56" font-weight="900" fill="#ffffff" font-family="Inter, sans-serif">4</text>`,
+        doom: `<path d="M72 86 L128 86 L134 130 L100 158 L66 130 Z" fill="#cbd5e1" stroke="${c2}" stroke-width="3"/>
+               <rect x="78" y="106" width="16" height="8" rx="2" fill="#022c22"/>
+               <rect x="106" y="106" width="16" height="8" rx="2" fill="#022c22"/>
+               <rect x="86" y="132" width="28" height="10" rx="2" fill="#334155"/>`,
+        xmen: `<circle cx="100" cy="118" r="44" fill="${c2}" opacity="0.9" stroke="#ffffff" stroke-width="3"/>
+               <path d="M78 96 L122 140 M122 96 L78 140" stroke="${c1}" stroke-width="11" stroke-linecap="round"/>`
+      };
+
+      const titleY = lines.length === 1 ? 236 : lines.length === 2 ? 224 : 214;
+      const titleSvg = lines.map((line, i) =>
+        `<text x="100" y="${titleY + i * 17}" text-anchor="middle" font-size="${line.length > 14 ? 12.5 : 14.5}" font-weight="800" fill="#ffffff" letter-spacing="0.02em">${line}</text>`
+      ).join('');
+
+      const typeLabel = item.type === 'Movie' ? 'MARVEL STUDIOS FILM' : item.type === 'Special' ? 'SPECIAL PRESENTATION' : 'DISNEY+ SERIES';
+
+      return `
+        <svg viewBox="0 0 200 300" class="w-full h-full block select-none" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <linearGradient id="bg-${item.id}" x1="0" y1="0" x2="0.4" y2="1">
+              <stop offset="0%" stop-color="${c1}"/>
+              <stop offset="55%" stop-color="#090d16"/>
+              <stop offset="100%" stop-color="${c2}" stop-opacity="0.55"/>
+            </linearGradient>
+            <radialGradient id="glow-${item.id}" cx="50%" cy="40%" r="50%">
+              <stop offset="0%" stop-color="${c3}" stop-opacity="0.32"/>
+              <stop offset="100%" stop-color="transparent"/>
+            </radialGradient>
+            <linearGradient id="fade-${item.id}" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#06080f" stop-opacity="0"/>
+              <stop offset="100%" stop-color="#06080f" stop-opacity="0.92"/>
+            </linearGradient>
+          </defs>
+          <rect width="200" height="300" fill="url(#bg-${item.id})"/>
+          <rect width="200" height="300" fill="url(#glow-${item.id})"/>
+          <rect x="8" y="8" width="184" height="284" rx="10" fill="none" stroke="rgba(255,255,255,0.14)" stroke-width="1"/>
+          <text x="100" y="54" text-anchor="middle" font-size="7" font-weight="700" fill="rgba(255,255,255,0.68)" letter-spacing="0.16em">${typeLabel}</text>
+          <line x1="58" y1="62" x2="142" y2="62" stroke="${c3}" stroke-width="1.2" opacity="0.6"/>
+          <g>${motifPaths[item.motif] || motifPaths.avengers}</g>
+          <rect x="0" y="188" width="200" height="112" fill="url(#fade-${item.id})" opacity="0.85"/>
+          ${titleSvg}
+          <text x="100" y="274" text-anchor="middle" font-size="9" font-weight="600" fill="${c3}" letter-spacing="0.12em">PHASE ${item.phase} • ${item.year}</text>
+          <text x="100" y="286" text-anchor="middle" font-size="7.2" font-weight="500" fill="rgba(226,232,240,0.65)">${item.creator.replace(/&/g, '&amp;')}</text>
+        </svg>
+      `;
+    }
+
+    function getFullWatchTrack(targetId) {
+      const visited = new Set();
+      const queue = [targetId];
+      while (queue.length > 0) {
+        const curId = queue.shift();
+        if (visited.has(curId)) continue;
+        visited.add(curId);
+        const node = MCU_ITEMS.find(i => i.id === curId);
+        if (node && node.from) {
+          for (const prevId of node.from) {
+            if (!visited.has(prevId)) queue.push(prevId);
+          }
+        }
+      }
+      // Preserve release order (or chrono if selected)
+      const list = MCU_ITEMS.filter(i => visited.has(i.id));
+      if (state.order === 'chrono') {
+        list.sort((a, b) => a.chrono - b.chrono);
+      }
+      return list;
+    }
+
+    function populateTrackSelect() {
+      const sel = document.getElementById('filter-track');
+      if (!sel) return;
+      const upcoming = MCU_ITEMS.filter(i => i.year >= 2026);
+      const released = MCU_ITEMS.filter(i => i.year < 2026);
+      let html = `<option value="all">🎯 Watch Track: Pick a Movie/Series...</option>`;
+      html += `<optgroup label="Upcoming &amp; 2026–2027 Releases">`;
+      upcoming.forEach(i => {
+        html += `<option value="${i.id}">${i.title} (${i.year})</option>`;
+      });
+      html += `</optgroup><optgroup label="Released Movies &amp; Series">`;
+      released.slice().reverse().forEach(i => {
+        html += `<option value="${i.id}">${i.title} (${i.year})</option>`;
+      });
+      html += `</optgroup>`;
+      sel.innerHTML = html;
+      sel.value = state.trackId;
+    }
+
+    function getFilteredItems() {
+      const q = state.search.trim().toLowerCase();
+      const baseList = state.trackId !== 'all' ? getFullWatchTrack(state.trackId) : MCU_ITEMS;
+      const filtered = baseList.filter(item => {
+        if (state.saga !== 'all' && item.saga !== state.saga) return false;
+        if (state.phase !== 'all' && String(item.phase) !== state.phase) return false;
+        if (state.type !== 'all' && item.type !== state.type) return false;
+        if (state.branch !== 'all' && item.branch !== state.branch) return false;
+        if (q) {
+          const hay = `${item.title} ${item.creator} ${item.year} ${item.branch} phase ${item.phase}`.toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      });
+
+      if (state.order === 'chrono') {
+        filtered.sort((a, b) => a.chrono - b.chrono);
+      }
+      return filtered;
+    }
+
+    function renderPosterCard(item, compact = false, stepBadge = null) {
+      const isWatched = state.watched.has(item.id);
+      const bColor = BRANCH_COLORS[item.branch] || BRANCH_COLORS['Avengers Core'];
+      const widthClass = compact ? 'w-[148px] sm:w-[164px] shrink-0' : 'w-full';
+
+      return `
+        <div class="poster-card group relative flex flex-col overflow-hidden rounded-xl border ${isWatched ? 'border-emerald-400/60 ring-1 ring-emerald-400/30' : 'border-slate-800/90 hover:border-amber-400/50'} bg-slate-900/90 ${widthClass} cursor-pointer" data-open-id="${item.id}">
+          <div class="relative aspect-[2/3] w-full overflow-hidden bg-slate-950">
+            ${buildPosterSVG(item)}
+            <img data-poster-img="${item.id}" ${getPosterUrl(item.id) ? `src="${getPosterUrl(item.id)}"` : ""} alt="${item.title} poster" referrerpolicy="no-referrer"
+              onerror="this.classList.add('opacity-0'); this.classList.remove('opacity-100');"
+              onload="if(this.getAttribute('src')){this.classList.remove('opacity-0'); this.classList.add('opacity-100');}"
+              class="absolute inset-0 h-full w-full object-cover transition-opacity duration-300 ${getPosterUrl(item.id) ? 'opacity-100' : 'opacity-0'}" />
+            <button type="button" data-watch-id="${item.id}" title="${isWatched ? 'Watched' : 'Mark as watched'}"
+              class="absolute right-2 top-2 z-10 flex h-7 w-7 items-center justify-center rounded-full border transition ${isWatched ? 'border-emerald-300 bg-emerald-500 text-slate-950 shadow-lg shadow-emerald-500/40' : 'border-white/25 bg-black/60 text-white/75 hover:border-amber-300 hover:text-amber-300'}">
+              ${isWatched ? '✓' : '+'}
+            </button>
+            <div class="absolute left-2 top-2 flex flex-col gap-1 items-start">
+              <span class="rounded-md border px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider backdrop-blur-md ${item.type === 'Movie' ? 'border-red-400/40 bg-red-950/75 text-red-200' : item.type === 'Special' ? 'border-amber-400/40 bg-amber-950/75 text-amber-200' : 'border-sky-400/40 bg-sky-950/75 text-sky-200'}">
+                ${item.type}
+              </span>
+              ${stepBadge ? `<span class="rounded-md border px-1.5 py-0.5 text-[9px] font-extrabold uppercase tracking-wider backdrop-blur-md ${stepBadge === 'TARGET' ? 'border-amber-300 bg-amber-400 text-slate-950 shadow' : 'border-emerald-400/50 bg-emerald-950/85 text-emerald-200'}">${stepBadge}</span>` : ''}
+            </div>
+          </div>
+          <div class="flex flex-1 flex-col justify-between p-2.5">
+            <div>
+              <h3 class="line-clamp-2 text-xs font-bold leading-snug text-white group-hover:text-amber-300 transition">${item.title}</h3>
+              <p class="mt-0.5 text-[10px] text-slate-400">${item.date}${item.episodes ? ` • ${item.episodes}` : ''}</p>
+            </div>
+            <div class="mt-2 flex items-center justify-between gap-1">
+              <span class="inline-flex items-center gap-1 rounded-full border px-1.5 py-0.5 text-[9px] font-semibold ${bColor.badge}">
+                <span class="h-1.5 w-1.5 rounded-full" style="background:${bColor.dot}"></span>
+                ${item.branch}
+              </span>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderBranchView(items) {
+      if (items.length === 0) {
+        return `<div class="rounded-2xl border border-slate-800 bg-slate-900/50 p-12 text-center text-sm text-slate-400">No Marvel movies or series match your current filters.</div>`;
+      }
+
+      if (state.order === 'chrono') {
+        // Chronological Sacred Timeline Trunk with branching nodes
+        return `
+          <div class="relative pl-6 sm:pl-10">
+            <div class="timeline-spine absolute left-2 sm:left-4 top-2 bottom-2 w-1 rounded-full"></div>
+            <div class="mb-4 flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-amber-300">
+              <span>Chronological Sacred Timeline Order</span>
+              <span class="text-slate-500">•</span>
+              <span class="text-slate-400 font-normal">Earliest Era (Wakanda / WWII / 1960s) → 2027 Battleworld</span>
+            </div>
+            <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4">
+              ${items.map((item, idx) => `
+                <div class="relative">
+                  <div class="mb-1 flex items-center gap-1.5 text-[10px] font-bold text-amber-300">
+                    <span class="inline-flex h-4 min-w-[16px] items-center justify-center rounded-full bg-amber-400/20 px-1 text-amber-300">#${idx + 1}</span>
+                    <span class="text-slate-400 truncate">${item.saga}</span>
+                  </div>
+                  ${renderPosterCard(item, false)}
+                </div>
+              `).join('')}
+            </div>
+          </div>
+        `;
+      }
+
+      // Phase-by-phase Branch Tree
+      const phases = [1, 2, 3, 4, 5, 6];
+      let html = `<div class="relative pl-5 sm:pl-9 space-y-10">
+        <div class="timeline-spine absolute left-2 sm:left-3.5 top-4 bottom-4 w-1 rounded-full"></div>`;
+
+      for (const p of phases) {
+        const phaseItems = items.filter(i => i.phase === p);
+        if (phaseItems.length === 0) continue;
+        const meta = PHASE_META[p];
+
+        // Group phase items into Main Trunk (Movies) and Storyline Branches (Series/Specials/Sub-arcs)
+        const branchesInPhase = [];
+        const branchOrder = ['Avengers Core', 'Multiverse & TVA', 'Street & Thunderbolts', 'Cosmic & Guardians', 'Mystic & Wanda', 'Wakanda', 'Spider-Man'];
+        for (const bName of branchOrder) {
+          const bItems = phaseItems.filter(i => i.branch === bName);
+          if (bItems.length > 0) {
+            branchesInPhase.push({ name: bName, items: bItems });
+          }
+        }
+
+        html += `
+          <section class="relative">
+            <!-- Phase Node on Sacred Timeline -->
+            <div class="absolute -left-[19px] sm:-left-[27px] top-1.5 flex h-5 w-5 items-center justify-center rounded-full border-2 border-amber-300 bg-[#06080f] shadow-lg shadow-amber-400/40">
+              <div class="h-2 w-2 rounded-full bg-amber-300"></div>
+            </div>
+
+            <div class="mb-4 flex flex-wrap items-baseline gap-2.5">
+              <span class="rounded-lg bg-gradient-to-r ${meta.accent} px-2.5 py-1 text-xs font-extrabold uppercase tracking-wider text-white shadow">
+                ${meta.title}
+              </span>
+              <h2 class="text-base sm:text-lg font-bold text-white">${meta.subtitle}</h2>
+              <span class="text-xs font-medium text-slate-400">(${meta.years}) • ${phaseItems.length} titles</span>
+            </div>
+
+            <div class="space-y-4">
+              ${branchesInPhase.map(br => {
+                const bc = BRANCH_COLORS[br.name];
+                return `
+                  <div class="relative rounded-2xl border border-slate-800/80 bg-slate-900/45 p-3.5 sm:p-4">
+                    <!-- Curved SVG Branch Connector from Spine -->
+                    <svg class="pointer-events-none absolute -left-5 sm:-left-6 top-5 h-6 w-6" viewBox="0 0 24 24" fill="none">
+                      <path d="M0 2 C10 2, 10 16, 24 16" stroke="${bc.line}" stroke-width="2" stroke-linecap="round" opacity="0.8"/>
+                    </svg>
+
+                    <div class="mb-3 flex items-center justify-between gap-2">
+                      <div class="flex items-center gap-2">
+                        <span class="h-2.5 w-2.5 rounded-full" style="background:${bc.dot}; box-shadow: 0 0 8px ${bc.dot}"></span>
+                        <span class="text-xs font-bold uppercase tracking-wider text-slate-200">${br.name} Branch</span>
+                        <span class="text-[11px] text-slate-400">(${br.items.length})</span>
+                      </div>
+                    </div>
+
+                    <div class="branch-scroll flex items-stretch gap-3 overflow-x-auto pb-2">
+                      ${br.items.map((item, idx) => `
+                        <div class="flex items-stretch gap-2 shrink-0">
+                          ${renderPosterCard(item, true)}
+                          ${idx < br.items.length - 1 ? `
+                            <svg class="h-6 w-5 shrink-0 text-slate-600" viewBox="0 0 20 24" fill="none">
+                              <path d="M2 12 H16 M11 7 L17 12 L11 17" stroke="${bc.line}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" opacity="0.7"/>
+                            </svg>
+                          ` : ''}
+                        </div>
+                      `).join('')}
+                    </div>
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          </section>
+        `;
+      }
+
+      html += `</div>`;
+      return html;
+    }
+
+    function renderGridView(items) {
+      if (items.length === 0) {
+        return `<div class="rounded-2xl border border-slate-800 bg-slate-900/50 p-12 text-center text-sm text-slate-400">No Marvel movies or series match your current filters.</div>`;
+      }
+      return `
+        <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-4">
+          ${items.map(item => renderPosterCard(item, false)).join('')}
+        </div>
+      `;
+    }
+
+    function updateProgress() {
+      const total = MCU_ITEMS.length;
+      const done = state.watched.size;
+      const pct = total ? Math.round((done / total) * 100) : 0;
+      document.getElementById('progress-label').textContent = `${done} / ${total} (${pct}%)`;
+      document.getElementById('progress-bar').style.width = `${pct}%`;
+    }
+
+    function renderWatchTrackBanner(items) {
+      if (state.trackId === 'all') return '';
+      const target = MCU_ITEMS.find(i => i.id === state.trackId);
+      if (!target) return '';
+      const watchedInTrack = items.filter(i => state.watched.has(i.id)).length;
+      const pct = items.length ? Math.round((watchedInTrack / items.length) * 100) : 0;
+      return `
+        <div class="mb-6 rounded-2xl border border-amber-400/40 bg-gradient-to-r from-amber-950/40 via-slate-900/90 to-emerald-950/30 p-4 sm:p-5 shadow-xl">
+          <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+            <div>
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="rounded-md bg-amber-400 px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-slate-950">Full Watch Track</span>
+                ${target.year >= 2026 ? `<span class="rounded-md border border-emerald-400/40 bg-emerald-500/15 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-emerald-300">Upcoming (${target.date})</span>` : ''}
+              </div>
+              <h2 class="mt-1.5 text-lg sm:text-xl font-extrabold text-white">Everything to Watch Before &amp; Including: <span class="text-amber-300">${target.title}</span></h2>
+              <p class="mt-0.5 text-xs text-slate-300">Follow steps 1 to ${items.length} in order (${state.order === 'chrono' ? 'Chronological' : 'Release Order'}). Progress: <span class="font-bold text-emerald-300">${watchedInTrack} / ${items.length} (${pct}%)</span></p>
+            </div>
+            <button id="btn-clear-track" type="button" class="shrink-0 self-start sm:self-center rounded-xl border border-slate-700 bg-slate-900/90 px-3.5 py-2 text-xs font-semibold text-slate-200 hover:border-amber-400 hover:text-amber-300 transition">
+              ✕ Exit Watch Track
+            </button>
+          </div>
+        </div>
+      `;
+    }
+
+    function render() {
+      const items = getFilteredItems();
+      const moviesCount = items.filter(i => i.type === 'Movie').length;
+      const seriesCount = items.filter(i => i.type === 'Series').length;
+      const specialsCount = items.filter(i => i.type === 'Special').length;
+      document.getElementById('result-count').textContent = `${items.length} shown (${moviesCount} movies, ${seriesCount} series, ${specialsCount} specials)`;
+
+      const container = document.getElementById('app-container');
+      if (state.trackId !== 'all') {
+        const banner = renderWatchTrackBanner(items);
+        const trackCards = `
+          <div class="relative pl-6 sm:pl-10">
+            <div class="timeline-spine absolute left-2 sm:left-4 top-2 bottom-2 w-1 rounded-full"></div>
+            <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4">
+              ${items.map((item, idx) => {
+                const isTarget = item.id === state.trackId;
+                const badge = isTarget ? 'TARGET' : `STEP ${idx + 1}`;
+                return renderPosterCard(item, false, badge);
+              }).join('')}
+            </div>
+          </div>
+        `;
+        container.innerHTML = banner + (items.length ? trackCards : '<div class="rounded-2xl border border-slate-800 bg-slate-900/50 p-12 text-center text-sm text-slate-400">No items match your current filters inside this watch track.</div>');
+      } else {
+        container.innerHTML = state.view === 'branch' ? renderBranchView(items) : renderGridView(items);
+      }
+      updateProgress();
+    }
+
+    function openModal(id) {
+      const item = MCU_ITEMS.find(i => i.id === id);
+      if (!item) return;
+      const isWatched = state.watched.has(item.id);
+      const bColor = BRANCH_COLORS[item.branch] || BRANCH_COLORS['Avengers Core'];
+
+      const fromItems = (item.from || []).map(fid => MCU_ITEMS.find(x => x.id === fid)).filter(Boolean);
+      const toItems = (item.to || []).map(tid => MCU_ITEMS.find(x => x.id === tid)).filter(Boolean);
+
+      document.getElementById('modal-body').innerHTML = `
+        <div class="flex flex-col sm:flex-row gap-5">
+          <div class="relative w-44 sm:w-48 shrink-0 mx-auto sm:mx-0 overflow-hidden rounded-xl border border-slate-700 shadow-xl aspect-[2/3] bg-slate-950">
+            ${buildPosterSVG(item)}
+            <img data-poster-img="${item.id}" ${getPosterUrl(item.id) ? `src="${getPosterUrl(item.id)}"` : ""} alt="${item.title} poster" referrerpolicy="no-referrer"
+              onerror="this.classList.add('opacity-0'); this.classList.remove('opacity-100');"
+              onload="if(this.getAttribute('src')){this.classList.remove('opacity-0'); this.classList.add('opacity-100');}"
+              class="absolute inset-0 h-full w-full object-cover transition-opacity duration-300 ${getPosterUrl(item.id) ? 'opacity-100' : 'opacity-0'}" />
+          </div>
+          <div class="flex-1 min-w-0">
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="rounded-md border px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider ${item.type === 'Movie' ? 'border-red-400/40 bg-red-950/75 text-red-200' : item.type === 'Special' ? 'border-amber-400/40 bg-amber-950/75 text-amber-200' : 'border-sky-400/40 bg-sky-950/75 text-sky-200'}">
+                ${item.type}
+              </span>
+              <span class="rounded-full border px-2 py-0.5 text-[10px] font-semibold ${bColor.badge}">${item.branch}</span>
+              <span class="text-xs font-semibold text-amber-300">Phase ${item.phase} • ${item.saga}</span>
+            </div>
+
+            <h2 class="mt-2.5 text-xl sm:text-2xl font-extrabold text-white leading-tight">${item.title}</h2>
+            <p class="mt-1 text-xs text-slate-400">
+              Released: <span class="text-slate-200 font-medium">${item.date}</span>
+              ${item.episodes ? ` • <span class="text-slate-200 font-medium">${item.episodes}</span>` : ''}
+              • Creator: <span class="text-slate-200 font-medium">${item.creator}</span>
+            </p>
+
+            <p class="mt-3 text-sm leading-relaxed text-slate-300">${item.desc}</p>
+
+            <div class="mt-4 flex flex-wrap gap-2">
+              <button id="modal-watch-btn" type="button" data-modal-watch="${item.id}"
+                class="inline-flex items-center gap-2 rounded-xl px-4 py-2 text-xs font-bold transition ${isWatched ? 'bg-emerald-500 text-slate-950 hover:bg-emerald-400' : 'bg-amber-400 text-slate-950 hover:bg-amber-300'}">
+                ${isWatched ? '✓ Watched (Click to Unmark)' : '+ Mark as Watched'}
+              </button>
+              <button type="button" data-modal-track="${item.id}"
+                class="inline-flex items-center gap-1.5 rounded-xl border border-amber-400/50 bg-amber-400/10 px-3.5 py-2 text-xs font-bold text-amber-300 hover:bg-amber-400/20 transition">
+                🎯 Show Full Watch Track
+              </button>
+              <button type="button" id="toggle-poster-edit"
+                class="inline-flex items-center gap-1.5 rounded-xl border border-slate-700 bg-slate-800/80 px-3.5 py-2 text-xs font-bold text-slate-200 hover:border-sky-400/60 hover:text-sky-300 transition">
+                🖼️ Update Poster
+              </button>
+              <button type="button" data-edit-title="${item.id}" class="inline-flex items-center gap-1.5 rounded-xl border border-emerald-500/40 bg-emerald-950/40 px-3 py-2 text-xs font-semibold text-emerald-300 hover:bg-emerald-900/50 transition">
+                ✏️ Edit Title
+              </button>
+            </div>
+
+            <div id="poster-edit-panel" class="mt-3 hidden rounded-xl border border-slate-700/80 bg-slate-900/90 p-3 space-y-2.5">
+              <div class="text-[11px] font-bold text-slate-200">Set Custom Poster for ${item.title}</div>
+              <div class="flex gap-2">
+                <input id="custom-poster-url" type="url" placeholder="Paste image URL (https://...)" value="${customPosters[item.id] && !customPosters[item.id].startsWith('data:') ? customPosters[item.id] : ''}"
+                  class="flex-1 rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-1.5 text-xs text-white placeholder-slate-500 focus:border-sky-400 focus:outline-none" />
+                <button type="button" data-save-poster-url="${item.id}" class="rounded-lg bg-sky-500 px-3 py-1.5 text-xs font-bold text-slate-950 hover:bg-sky-400 transition">
+                  Save URL
+                </button>
+              </div>
+              <div class="flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-slate-800">
+                <label class="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-800 px-2.5 py-1.5 text-xs font-semibold text-slate-200 hover:border-amber-400/60 transition">
+                  📁 Upload Image
+                  <input id="custom-poster-file" data-upload-poster="${item.id}" type="file" accept="image/*" class="hidden" />
+                </label>
+                ${customPosters[item.id] ? `
+                  <button type="button" data-reset-poster="${item.id}" class="rounded-lg border border-red-500/40 bg-red-950/40 px-2.5 py-1.5 text-xs font-semibold text-red-300 hover:bg-red-900/50 transition">
+                    Reset to Default
+                  </button>
+                ` : ''}
+              </div>
+            </div>
+
+            ${(fromItems.length || toItems.length) ? `
+              <div class="mt-5 space-y-3 border-t border-slate-800 pt-4">
+                ${fromItems.length ? `
+                  <div>
+                    <div class="text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1.5">Follows From</div>
+                    <div class="flex flex-wrap gap-1.5">
+                      ${fromItems.map(f => `
+                        <button type="button" data-jump-id="${f.id}" class="rounded-lg border border-slate-700 bg-slate-800/80 px-2.5 py-1 text-xs font-medium text-slate-200 hover:border-amber-400/60 hover:text-amber-300 transition">
+                          ← ${f.title}
+                        </button>
+                      `).join('')}
+                    </div>
+                  </div>
+                ` : ''}
+                ${toItems.length ? `
+                  <div>
+                    <div class="text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1.5">Branches Into</div>
+                    <div class="flex flex-wrap gap-1.5">
+                      ${toItems.map(t => `
+                        <button type="button" data-jump-id="${t.id}" class="rounded-lg border border-slate-700 bg-slate-800/80 px-2.5 py-1 text-xs font-medium text-slate-200 hover:border-emerald-400/60 hover:text-emerald-300 transition">
+                          ${t.title} →
+                        </button>
+                      `).join('')}
+                    </div>
+                  </div>
+                ` : ''}
+              </div>
+            ` : ''}
+          </div>
+        </div>
+      `;
+
+      const modal = document.getElementById('detail-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeModal() {
+      const modal = document.getElementById('detail-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    // Event Delegation
+    document.getElementById('app-container').addEventListener('click', (e) => {
+      if (e.target.closest('#btn-clear-track')) {
+        state.trackId = 'all';
+        document.getElementById('filter-track').value = 'all';
+        render();
+        return;
+      }
+      const watchBtn = e.target.closest('[data-watch-id]');
+      if (watchBtn) {
+        e.stopPropagation();
+        const id = watchBtn.getAttribute('data-watch-id');
+        if (state.watched.has(id)) state.watched.delete(id);
+        else state.watched.add(id);
+        saveWatched();
+        render();
+        return;
+      }
+      const card = e.target.closest('[data-open-id]');
+      if (card) {
+        openModal(card.getAttribute('data-open-id'));
+      }
+    });
+
+    document.getElementById('modal-body').addEventListener('click', (e) => {
+      const trackBtn = e.target.closest('[data-modal-track]');
+      if (trackBtn) {
+        const id = trackBtn.getAttribute('data-modal-track');
+        state.trackId = id;
+        document.getElementById('filter-track').value = id;
+        closeModal();
+        render();
+        return;
+      }
+      const jumpBtn = e.target.closest('[data-jump-id]');
+      if (jumpBtn) {
+        openModal(jumpBtn.getAttribute('data-jump-id'));
+        return;
+      }
+      if (e.target.closest('#toggle-poster-edit')) {
+        const panel = document.getElementById('poster-edit-panel');
+        if (panel) panel.classList.toggle('hidden');
+        return;
+      }
+      const saveUrlBtn = e.target.closest('[data-save-poster-url]');
+      if (saveUrlBtn) {
+        const id = saveUrlBtn.getAttribute('data-save-poster-url');
+        const input = document.getElementById('custom-poster-url');
+        const url = input ? input.value.trim() : '';
+        if (url && (url.startsWith('https://') || url.startsWith('http://'))) {
+          customPosters[id] = url;
+          saveCustomPosters();
+          applyPosterToDOM(id, url, true);
+          render();
+          openModal(id);
+        }
+        return;
+      }
+      const resetPosterBtn = e.target.closest('[data-reset-poster]');
+      if (resetPosterBtn) {
+        const id = resetPosterBtn.getAttribute('data-reset-poster');
+        delete customPosters[id];
+        saveCustomPosters();
+        render();
+        openModal(id);
+        return;
+      }
+      const watchBtn = e.target.closest('[data-modal-watch]');
+      if (watchBtn) {
+        const id = watchBtn.getAttribute('data-modal-watch');
+        if (state.watched.has(id)) state.watched.delete(id);
+        else state.watched.add(id);
+        saveWatched();
+        render();
+        openModal(id);
+      }
+    });
+
+
+    document.getElementById('modal-body').addEventListener('change', (e) => {
+      const fileInput = e.target.closest('[data-upload-poster]');
+      if (!fileInput || !fileInput.files || !fileInput.files[0]) return;
+      const id = fileInput.getAttribute('data-upload-poster');
+      const reader = new FileReader();
+      reader.onload = () => {
+        if (typeof reader.result === 'string') {
+          customPosters[id] = reader.result;
+          saveCustomPosters();
+          applyPosterToDOM(id, reader.result, true);
+          render();
+          openModal(id);
+        }
+      };
+      reader.readAsDataURL(fileInput.files[0]);
+    });
+
+    document.getElementById('modal-close').addEventListener('click', closeModal);
+    document.getElementById('detail-modal').addEventListener('click', (e) => {
+      if (e.target.id === 'detail-modal') closeModal();
+    });
+
+    // View & Order Buttons
+    document.getElementById('view-branch').addEventListener('click', () => {
+      state.view = 'branch';
+      document.getElementById('view-branch').className = 'rounded-md px-3 py-1.5 text-xs font-semibold transition bg-amber-400 text-slate-950 shadow';
+      document.getElementById('view-grid').className = 'rounded-md px-3 py-1.5 text-xs font-semibold transition text-slate-300 hover:text-white';
+      render();
+    });
+    document.getElementById('view-grid').addEventListener('click', () => {
+      state.view = 'grid';
+      document.getElementById('view-grid').className = 'rounded-md px-3 py-1.5 text-xs font-semibold transition bg-amber-400 text-slate-950 shadow';
+      document.getElementById('view-branch').className = 'rounded-md px-3 py-1.5 text-xs font-semibold transition text-slate-300 hover:text-white';
+      render();
+    });
+
+    document.getElementById('order-release').addEventListener('click', () => {
+      state.order = 'release';
+      document.getElementById('order-release').className = 'rounded-md px-2.5 py-1.5 text-xs font-semibold transition bg-slate-700 text-white';
+      document.getElementById('order-chrono').className = 'rounded-md px-2.5 py-1.5 text-xs font-semibold transition text-slate-400 hover:text-white';
+      render();
+    });
+    document.getElementById('order-chrono').addEventListener('click', () => {
+      state.order = 'chrono';
+      document.getElementById('order-chrono').className = 'rounded-md px-2.5 py-1.5 text-xs font-semibold transition bg-slate-700 text-white';
+      document.getElementById('order-release').className = 'rounded-md px-2.5 py-1.5 text-xs font-semibold transition text-slate-400 hover:text-white';
+      render();
+    });
+
+    // Filter Controls
+    document.getElementById('filter-saga').addEventListener('change', (e) => { state.saga = e.target.value; render(); });
+    document.getElementById('filter-phase').addEventListener('change', (e) => { state.phase = e.target.value; render(); });
+    document.getElementById('filter-type').addEventListener('change', (e) => { state.type = e.target.value; render(); });
+    document.getElementById('filter-branch').addEventListener('change', (e) => { state.branch = e.target.value; render(); });
+    document.getElementById('filter-track').addEventListener('change', (e) => { state.trackId = e.target.value; render(); });
+    document.getElementById('search-input').addEventListener('input', (e) => { state.search = e.target.value; render(); });
+
+    // Reset Modal
+    document.getElementById('btn-refresh-posters').addEventListener('click', () => {
+      loadAllOriginalPosters(true);
+    });
+    document.getElementById('btn-reset-watched').addEventListener('click', () => {
+      const rm = document.getElementById('reset-modal');
+      rm.classList.remove('hidden');
+      rm.classList.add('flex');
+    });
+    document.getElementById('reset-cancel').addEventListener('click', () => {
+      const rm = document.getElementById('reset-modal');
+      rm.classList.add('hidden');
+      rm.classList.remove('flex');
+    });
+    document.getElementById('reset-confirm').addEventListener('click', () => {
+      state.watched.clear();
+      saveWatched();
+      render();
+      const rm = document.getElementById('reset-modal');
+      rm.classList.add('hidden');
+      rm.classList.remove('flex');
+    });
+
+    // Initial Render
+    populateTrackSelect();
+    render();
+    loadAllOriginalPosters();
+
+    // ================= PERMANENT DATA & AUTO-SYNC ENGINE =================
+    const SYNC_CONFIG_KEY = 'mcu_sync_config_v1';
+    let syncConfig = {
+      mode: 'gist',
+      gistId: 'e77800d3967d2992ecfa61d04836d14f',
+      gistToken: '',
+      jsonbinId: '',
+      jsonbinKey: '',
+      remoteUrl: '',
+      autoPush: true,
+      includeWatched: true,
+      lastSyncedAt: ''
+    };
+    try {
+      const sc = localStorage.getItem(SYNC_CONFIG_KEY);
+      if (sc) Object.assign(syncConfig, JSON.parse(sc));
+    } catch (e) {}
+
+    function saveSyncConfig() {
+      try { localStorage.setItem(SYNC_CONFIG_KEY, JSON.stringify(syncConfig)); } catch (e) {}
+      updateSyncBadge();
+    }
+
+    function setSyncBadge(status, text) {
+      const dot = document.getElementById('sync-status-dot');
+      const lbl = document.getElementById('sync-status-label');
+      const modalBadge = document.getElementById('sync-modal-badge');
+      if (!dot || !lbl) return;
+      const colors = {
+        ok: 'bg-emerald-400',
+        syncing: 'bg-amber-400 animate-pulse',
+        err: 'bg-red-500',
+        local: 'bg-slate-400'
+      };
+      dot.className = 'h-2 w-2 rounded-full ' + (colors[status] || colors.local);
+      lbl.textContent = text;
+      if (modalBadge) modalBadge.textContent = text;
+    }
+
+    function updateSyncBadge() {
+      if (syncConfig.mode === 'none') {
+        setSyncBadge('local', 'Sync & Data');
+      } else {
+        setSyncBadge('ok', syncConfig.lastSyncedAt ? 'Synced ✓' : 'Sync Ready');
+      }
+    }
+
+    function buildPermanentPayload() {
+      return {
+        schemaVersion: 1,
+        updatedAt: new Date().toISOString(),
+        items: MCU_ITEMS,
+        wikiSlugs: WIKI_SLUGS,
+        watched: syncConfig.includeWatched ? Array.from(state.watched) : [],
+        customPosters: syncConfig.includeWatched ? customPosters : {}
+      };
+    }
+
+    function applyImportedData(data, fromCloud = false) {
+      if (!data || !Array.isArray(data.items) || data.items.length === 0) {
+        throw new Error('Invalid MCU timeline data format (missing items array).');
+      }
+      MCU_ITEMS = data.items;
+      if (data.wikiSlugs && typeof data.wikiSlugs === 'object') {
+        WIKI_SLUGS = data.wikiSlugs;
+      }
+      saveCatalogLocal();
+
+      if (syncConfig.includeWatched || !fromCloud) {
+        if (Array.isArray(data.watched)) {
+          state.watched = new Set(data.watched);
+          saveWatched();
+        }
+        if (data.customPosters && typeof data.customPosters === 'object') {
+          Object.keys(customPosters).forEach(k => delete customPosters[k]);
+          Object.assign(customPosters, data.customPosters);
+          saveCustomPosters();
+        }
+      }
+      populateTrackSelect();
+      render();
+      loadAllOriginalPosters();
+    }
+
+    async function pullFromCloud(silent = false) {
+      if (syncConfig.mode === 'none') return false;
+      setSyncBadge('syncing', 'Syncing...');
+      const fb = document.getElementById('sync-feedback');
+      try {
+        let data = null;
+        if (syncConfig.mode === 'gist') {
+          if (!syncConfig.gistId) throw new Error('Missing GitHub Gist ID');
+          const headers = { 'Accept': 'application/vnd.github+json' };
+          if (syncConfig.gistToken) headers['Authorization'] = 'Bearer ' + syncConfig.gistToken;
+          const res = await fetch('https://api.github.com/gists/' + encodeURIComponent(syncConfig.gistId) + '?t=' + Date.now(), { headers });
+          if (!res.ok) throw new Error('GitHub Gist error ' + res.status);
+          const gist = await res.json();
+          const fileObj = gist.files['mcu_timeline_data.json'] || Object.values(gist.files)[0];
+          if (!fileObj || !fileObj.content) throw new Error('No JSON file found in Gist');
+          data = JSON.parse(fileObj.content);
+        } else if (syncConfig.mode === 'jsonbin') {
+          if (!syncConfig.jsonbinId) throw new Error('Missing JSONBin Bin ID');
+          const headers = {};
+          if (syncConfig.jsonbinKey) {
+            headers['X-Master-Key'] = syncConfig.jsonbinKey;
+            headers['X-Access-Key'] = syncConfig.jsonbinKey;
+          }
+          const res = await fetch('https://api.jsonbin.io/v3/b/' + encodeURIComponent(syncConfig.jsonbinId) + '/latest?t=' + Date.now(), { headers });
+          if (!res.ok) throw new Error('JSONBin error ' + res.status);
+          const json = await res.json();
+          data = json.record || json;
+        } else if (syncConfig.mode === 'url') {
+          if (!syncConfig.remoteUrl) throw new Error('Missing Remote JSON URL');
+          const sep = syncConfig.remoteUrl.includes('?') ? '&' : '?';
+          const res = await fetch(syncConfig.remoteUrl + sep + 't=' + Date.now());
+          if (!res.ok) throw new Error('Remote URL error ' + res.status);
+          data = await res.json();
+        }
+        if (data) {
+          if (Array.isArray(data.items) && data.items.length === 0) {
+            if (syncConfig.gistToken) {
+              await pushToCloud(true);
+              return true;
+            }
+            setSyncBadge('ok', 'Sync Ready');
+            if (fb) fb.textContent = 'Gist is initialized and empty. Click "Push Local → Cloud" to upload all 68 titles.';
+            return true;
+          }
+          applyImportedData(data, true);
+          syncConfig.lastSyncedAt = new Date().toISOString();
+          saveSyncConfig();
+          setSyncBadge('ok', 'Synced ✓');
+          if (fb) fb.textContent = 'Pulled latest data (' + MCU_ITEMS.length + ' titles) at ' + new Date().toLocaleTimeString();
+          return true;
+        }
+      } catch (err) {
+        setSyncBadge('err', 'Sync Error');
+        if (fb && !silent) fb.textContent = 'Pull failed: ' + err.message;
+      }
+      return false;
+    }
+
+    let pushTimer = null;
+    async function pushToCloud(immediate = false) {
+      if (syncConfig.mode !== 'gist' && syncConfig.mode !== 'jsonbin') return false;
+      if (!immediate) {
+        clearTimeout(pushTimer);
+        pushTimer = setTimeout(() => pushToCloud(true), 600);
+        return true;
+      }
+      setSyncBadge('syncing', 'Pushing...');
+      const fb = document.getElementById('sync-feedback');
+      const payload = buildPermanentPayload();
+      try {
+        if (syncConfig.mode === 'gist') {
+          if (!syncConfig.gistId || !syncConfig.gistToken) throw new Error('Gist ID and Token required to push');
+          const res = await fetch('https://api.github.com/gists/' + encodeURIComponent(syncConfig.gistId), {
+            method: 'PATCH',
+            headers: {
+              'Accept': 'application/vnd.github+json',
+              'Authorization': 'Bearer ' + syncConfig.gistToken,
+              'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({
+              files: {
+                'mcu_timeline_data.json': { content: JSON.stringify(payload, null, 2) }
+              }
+            })
+          });
+          if (!res.ok) throw new Error('GitHub Gist push failed (' + res.status + ')');
+        } else if (syncConfig.mode === 'jsonbin') {
+          if (!syncConfig.jsonbinId || !syncConfig.jsonbinKey) throw new Error('Bin ID and Key required to push');
+          const res = await fetch('https://api.jsonbin.io/v3/b/' + encodeURIComponent(syncConfig.jsonbinId), {
+            method: 'PUT',
+            headers: {
+              'Content-Type': 'application/json',
+              'X-Master-Key': syncConfig.jsonbinKey
+            },
+            body: JSON.stringify(payload)
+          });
+          if (!res.ok) throw new Error('JSONBin push failed (' + res.status + ')');
+        }
+        syncConfig.lastSyncedAt = payload.updatedAt;
+        saveSyncConfig();
+        setSyncBadge('ok', 'Synced ✓');
+        if (fb) fb.textContent = 'Pushed changes to cloud at ' + new Date().toLocaleTimeString();
+        return true;
+      } catch (err) {
+        setSyncBadge('err', 'Push Error');
+        if (fb) fb.textContent = 'Push failed: ' + err.message;
+        return false;
+      }
+    }
+
+    function notifyDataChanged() {
+      if (syncConfig.autoPush && (syncConfig.mode === 'gist' || syncConfig.mode === 'jsonbin')) {
+        pushToCloud(false);
+      }
+    }
+
+    // Wrap saveWatched and saveCustomPosters so every change auto-pushes
+    const _origSaveWatched = saveWatched;
+    saveWatched = function() {
+      _origSaveWatched();
+      notifyDataChanged();
+    };
+    const _origSaveCustomPosters = saveCustomPosters;
+    saveCustomPosters = function() {
+      _origSaveCustomPosters();
+      notifyDataChanged();
+    };
+
+    function downloadFile(filename, content, mimeType) {
+      if (window.AndroidBridge && typeof window.AndroidBridge.saveJsonFile === 'function') {
+        window.AndroidBridge.saveJsonFile(filename, content);
+        return;
+      }
+      const blob = new Blob([content], { type: mimeType });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      setTimeout(() => {
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+      }, 200);
+    }
+
+    // Sync Modal UI Wiring
+    function toggleSyncFields() {
+      const mode = document.getElementById('sync-mode').value;
+      document.getElementById('sync-fields-gist').classList.toggle('hidden', mode !== 'gist');
+      document.getElementById('sync-fields-jsonbin').classList.toggle('hidden', mode !== 'jsonbin');
+      document.getElementById('sync-fields-url').classList.toggle('hidden', mode !== 'url');
+      const opts = document.getElementById('sync-options-row');
+      opts.classList.toggle('hidden', mode === 'none');
+      opts.classList.toggle('flex', mode !== 'none');
+    }
+
+    function openSyncModal() {
+      document.getElementById('sync-mode').value = syncConfig.mode || 'none';
+      document.getElementById('sync-gist-id').value = syncConfig.gistId || '';
+      document.getElementById('sync-gist-token').value = syncConfig.gistToken || '';
+      document.getElementById('sync-jsonbin-id').value = syncConfig.jsonbinId || '';
+      document.getElementById('sync-jsonbin-key').value = syncConfig.jsonbinKey || '';
+      document.getElementById('sync-remote-url').value = syncConfig.remoteUrl || '';
+      document.getElementById('sync-auto-push').checked = syncConfig.autoPush !== false;
+      document.getElementById('sync-include-watched').checked = syncConfig.includeWatched !== false;
+      toggleSyncFields();
+      const m = document.getElementById('sync-modal');
+      m.classList.remove('hidden');
+      m.classList.add('flex');
+    }
+
+    function closeSyncModal() {
+      const m = document.getElementById('sync-modal');
+      m.classList.add('hidden');
+      m.classList.remove('flex');
+    }
+
+    function readSyncForm() {
+      syncConfig.mode = document.getElementById('sync-mode').value;
+      syncConfig.gistId = document.getElementById('sync-gist-id').value.trim();
+      syncConfig.gistToken = document.getElementById('sync-gist-token').value.trim();
+      syncConfig.jsonbinId = document.getElementById('sync-jsonbin-id').value.trim();
+      syncConfig.jsonbinKey = document.getElementById('sync-jsonbin-key').value.trim();
+      syncConfig.remoteUrl = document.getElementById('sync-remote-url').value.trim();
+      syncConfig.autoPush = document.getElementById('sync-auto-push').checked;
+      syncConfig.includeWatched = document.getElementById('sync-include-watched').checked;
+      saveSyncConfig();
+    }
+
+    document.getElementById('btn-open-sync').addEventListener('click', openSyncModal);
+    document.getElementById('sync-modal-close').addEventListener('click', closeSyncModal);
+    document.getElementById('sync-modal').addEventListener('click', (e) => { if (e.target.id === 'sync-modal') closeSyncModal(); });
+    document.getElementById('sync-mode').addEventListener('change', toggleSyncFields);
+
+    document.getElementById('btn-sync-save').addEventListener('click', async () => {
+      readSyncForm();
+      if (syncConfig.mode !== 'none') await pullFromCloud(false);
+    });
+    document.getElementById('btn-sync-push').addEventListener('click', async () => {
+      readSyncForm();
+      await pushToCloud(true);
+    });
+    document.getElementById('btn-sync-pull').addEventListener('click', async () => {
+      readSyncForm();
+      await pullFromCloud(false);
+    });
+
+    document.getElementById('btn-export-json').addEventListener('click', () => {
+      const payload = buildPermanentPayload();
+      downloadFile('mcu_timeline_data.json', JSON.stringify(payload, null, 2), 'application/json');
+    });
+    document.getElementById('btn-export-js').addEventListener('click', () => {
+      const payload = buildPermanentPayload();
+      const js = '// Permanent MCU Timeline Data File\nwindow.MCU_TIMELINE_DATA = ' + JSON.stringify(payload, null, 2) + ';\n';
+      downloadFile('mcu_timeline_data.js', js, 'application/javascript');
+    });
+    document.getElementById('input-import-json').addEventListener('change', (e) => {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const data = JSON.parse(reader.result);
+          applyImportedData(data, false);
+          document.getElementById('sync-feedback').textContent = 'Imported ' + MCU_ITEMS.length + ' titles from ' + file.name;
+          notifyDataChanged();
+        } catch (err) {
+          document.getElementById('sync-feedback').textContent = 'Import failed: ' + err.message;
+        }
+      };
+      reader.readAsText(file);
+      e.target.value = '';
+    });
+    document.getElementById('btn-reset-catalog').addEventListener('click', () => {
+      localStorage.removeItem('mcu_timeline_catalog_v1');
+      MCU_ITEMS = JSON.parse(JSON.stringify(DEFAULT_MCU_DATA.items));
+      WIKI_SLUGS = JSON.parse(JSON.stringify(DEFAULT_MCU_DATA.wikiSlugs || {}));
+      populateTrackSelect();
+      render();
+      loadAllOriginalPosters();
+      document.getElementById('sync-feedback').textContent = 'Restored default ' + MCU_ITEMS.length + ' titles.';
+      notifyDataChanged();
+    });
+
+    // ================= ADD / EDIT TITLE MODAL =================
+    function openEditorModal(itemId = null) {
+      const isEdit = Boolean(itemId);
+      const item = isEdit ? MCU_ITEMS.find(x => x.id === itemId) : null;
+      document.getElementById('editor-heading').textContent = isEdit ? ('Edit: ' + item.title) : 'Add MCU Title';
+      document.getElementById('ed-original-id').value = item ? item.id : '';
+      document.getElementById('ed-title').value = item ? item.title : '';
+      document.getElementById('ed-id').value = item ? item.id : '';
+      document.getElementById('ed-year').value = item ? item.year : 2027;
+      document.getElementById('ed-date').value = item ? item.date : '';
+      document.getElementById('ed-phase').value = item ? String(item.phase) : '6';
+      document.getElementById('ed-saga').value = item ? item.saga : 'Multiverse Saga';
+      document.getElementById('ed-type').value = item ? item.type : 'Movie';
+      document.getElementById('ed-branch').value = item ? item.branch : 'Avengers Core';
+      document.getElementById('ed-chrono').value = item ? item.chrono : (MCU_ITEMS.length + 1);
+      document.getElementById('ed-creator').value = item ? item.creator : '';
+      const ws = item ? WIKI_SLUGS[item.id] : '';
+      document.getElementById('ed-wikislug').value = Array.isArray(ws) ? ws[0] : (ws || '');
+      document.getElementById('ed-from').value = item && item.from ? item.from.join(', ') : '';
+      document.getElementById('ed-to').value = item && item.to ? item.to.join(', ') : '';
+      document.getElementById('ed-desc').value = item ? item.desc : '';
+      document.getElementById('ed-delete-btn').classList.toggle('hidden', !isEdit);
+      const em = document.getElementById('editor-modal');
+      em.classList.remove('hidden');
+      em.classList.add('flex');
+    }
+
+    function closeEditorModal() {
+      const em = document.getElementById('editor-modal');
+      em.classList.add('hidden');
+      em.classList.remove('flex');
+    }
+
+    document.getElementById('btn-add-title').addEventListener('click', () => openEditorModal(null));
+    document.getElementById('editor-modal-close').addEventListener('click', closeEditorModal);
+    document.getElementById('ed-cancel-btn').addEventListener('click', closeEditorModal);
+    document.getElementById('editor-modal').addEventListener('click', (e) => { if (e.target.id === 'editor-modal') closeEditorModal(); });
+
+    document.getElementById('modal-body').addEventListener('click', (e) => {
+      const editBtn = e.target.closest('[data-edit-title]');
+      if (editBtn) {
+        const id = editBtn.getAttribute('data-edit-title');
+        closeModal();
+        openEditorModal(id);
+      }
+    });
+
+    document.getElementById('editor-form').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const origId = document.getElementById('ed-original-id').value.trim();
+      const id = document.getElementById('ed-id').value.trim().replace(/\s+/g, '_').toLowerCase();
+      if (!id) return;
+      const parseIds = (str) => str.split(',').map(s => s.trim()).filter(Boolean);
+      const newEntry = {
+        id,
+        title: document.getElementById('ed-title').value.trim(),
+        year: Number(document.getElementById('ed-year').value) || 2027,
+        date: document.getElementById('ed-date').value.trim() || 'TBA',
+        phase: Number(document.getElementById('ed-phase').value) || 6,
+        saga: document.getElementById('ed-saga').value,
+        type: document.getElementById('ed-type').value,
+        branch: document.getElementById('ed-branch').value,
+        chrono: Number(document.getElementById('ed-chrono').value) || (MCU_ITEMS.length + 1),
+        creator: document.getElementById('ed-creator').value.trim() || 'Marvel Studios',
+        motif: 'avengers',
+        palette: ['#1e1b4b', '#4338ca', '#fbbf24'],
+        from: parseIds(document.getElementById('ed-from').value),
+        to: parseIds(document.getElementById('ed-to').value),
+        desc: document.getElementById('ed-desc').value.trim()
+      };
+      const wikiSlug = document.getElementById('ed-wikislug').value.trim();
+      if (wikiSlug) WIKI_SLUGS[id] = wikiSlug;
+
+      if (origId) {
+        const idx = MCU_ITEMS.findIndex(x => x.id === origId);
+        if (idx !== -1) {
+          newEntry.motif = MCU_ITEMS[idx].motif || newEntry.motif;
+          newEntry.palette = MCU_ITEMS[idx].palette || newEntry.palette;
+          MCU_ITEMS[idx] = newEntry;
+        } else {
+          MCU_ITEMS.push(newEntry);
+        }
+      } else {
+        MCU_ITEMS.push(newEntry);
+      }
+
+      saveCatalogLocal();
+      closeEditorModal();
+      populateTrackSelect();
+      render();
+      loadAllOriginalPosters();
+      notifyDataChanged();
+    });
+
+    document.getElementById('ed-delete-btn').addEventListener('click', () => {
+      const origId = document.getElementById('ed-original-id').value.trim();
+      if (!origId) return;
+      MCU_ITEMS = MCU_ITEMS.filter(x => x.id !== origId);
+      delete WIKI_SLUGS[origId];
+      saveCatalogLocal();
+      closeEditorModal();
+      populateTrackSelect();
+      render();
+      notifyDataChanged();
+    });
+
+    // Startup Sync: HTTP local mcu_timeline_data.json + Cloud Sync
+    updateSyncBadge();
+    (async function startupSync() {
+      if (location.protocol.startsWith('http')) {
+        try {
+          const res = await fetch('./mcu_timeline_data.json?t=' + Date.now());
+          if (res.ok) {
+            const remoteLocal = await res.json();
+            if (remoteLocal && Array.isArray(remoteLocal.items) && (!catalogUpdatedAt || (remoteLocal.updatedAt && remoteLocal.updatedAt > catalogUpdatedAt))) {
+              applyImportedData(remoteLocal, true);
+            }
+          }
+        } catch (e) {}
+      }
+      if (syncConfig.mode !== 'none') {
+        await pullFromCloud(true);
+      }
+    })();
+
+
+    const scrollTopBtnEl = document.getElementById('btn-scroll-top');
+    window.addEventListener('scroll', () => {
+      if (!scrollTopBtnEl) return;
+      if (window.scrollY > 300) {
+        scrollTopBtnEl.classList.remove('hidden');
+        scrollTopBtnEl.classList.add('inline-flex');
+      } else {
+        scrollTopBtnEl.classList.add('hidden');
+        scrollTopBtnEl.classList.remove('inline-flex');
+      }
+    }, { passive: true });
+    if (scrollTopBtnEl) {
+      scrollTopBtnEl.addEventListener('click', () => {
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      });
+    }
+
+  </script>
+</body>
+</html>
