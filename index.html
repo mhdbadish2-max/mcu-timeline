@@ -1311,13 +1311,27 @@ const customPosters = {};
       const id = fileInput.getAttribute('data-upload-poster');
       const reader = new FileReader();
       reader.onload = () => {
-        if (typeof reader.result === 'string') {
-          customPosters[id] = reader.result;
+        if (typeof reader.result !== 'string') return;
+        const img = new Image();
+        img.onload = () => {
+          const maxW = 400, maxH = 600;
+          let w = img.width, h = img.height;
+          const scale = Math.min(maxW / w, maxH / h, 1);
+          w = Math.round(w * scale);
+          h = Math.round(h * scale);
+          const canvas = document.createElement('canvas');
+          canvas.width = w;
+          canvas.height = h;
+          const ctx = canvas.getContext('2d');
+          ctx.drawImage(img, 0, 0, w, h);
+          const compressed = canvas.toDataURL('image/jpeg', 0.82);
+          customPosters[id] = compressed;
           saveCustomPosters();
-          applyPosterToDOM(id, reader.result, true);
+          applyPosterToDOM(id, compressed, true);
           render();
           openModal(id);
-        }
+        };
+        img.src = reader.result;
       };
       reader.readAsDataURL(fileInput.files[0]);
     });
@@ -1488,8 +1502,14 @@ const customPosters = {};
           if (!res.ok) throw new Error('GitHub Gist error ' + res.status);
           const gist = await res.json();
           const fileObj = gist.files['mcu_timeline_data.json'] || Object.values(gist.files)[0];
-          if (!fileObj || !fileObj.content) throw new Error('No JSON file found in Gist');
-          data = JSON.parse(fileObj.content);
+          if (!fileObj) throw new Error('No JSON file found in Gist');
+          let rawText = fileObj.content;
+          if (fileObj.truncated && fileObj.raw_url) {
+            const rawRes = await fetch(fileObj.raw_url + '?t=' + Date.now());
+            if (rawRes.ok) rawText = await rawRes.text();
+          }
+          if (!rawText) throw new Error('Empty Gist file');
+          data = JSON.parse(rawText);
         } else if (syncConfig.mode === 'jsonbin') {
           if (!syncConfig.jsonbinId) throw new Error('Missing JSONBin Bin ID');
           const headers = {};
