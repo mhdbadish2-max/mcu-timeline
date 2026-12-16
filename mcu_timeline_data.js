@@ -1,7 +1,7 @@
 // Permanent MCU Timeline Data File (auto-loaded offline by index.html)
 window.MCU_TIMELINE_DATA = {
   "schemaVersion": 1,
-  "updatedAt": "2026-12-12T08:37:17.649Z",
+  "updatedAt": "2026-12-12T05:08:39.407Z",
   "items": [
     {
       "id": "im1",
